@@ -1,0 +1,18 @@
+{
+  "kernel": "softmax",
+  "tag": "robust",
+  "depths": {
+    "m": 1,
+    "out": 1,
+    "xa": 1,
+    "xb": 8
+  },
+  "secs": 108.8,
+  "csim_compatible": true,
+  "cosim": "PASS",
+  "vitis_suggest": {
+    "xa": 2,
+    "m": 2,
+    "out_r": 2
+  }
+}

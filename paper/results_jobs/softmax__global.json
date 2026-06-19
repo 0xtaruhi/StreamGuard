@@ -1,0 +1,14 @@
+{
+  "kernel": "softmax",
+  "tag": "global",
+  "depths": {
+    "m": 8,
+    "out": 8,
+    "xa": 8,
+    "xb": 8
+  },
+  "secs": 113.7,
+  "csim_compatible": true,
+  "cosim": "PASS",
+  "vitis_suggest": {}
+}

@@ -1,0 +1,14 @@
+{
+  "kernel": "layernorm",
+  "tag": "global",
+  "depths": {
+    "mu": 512,
+    "out": 512,
+    "xa": 512,
+    "xb": 512
+  },
+  "secs": 97.2,
+  "csim_compatible": true,
+  "cosim": "PASS",
+  "vitis_suggest": {}
+}

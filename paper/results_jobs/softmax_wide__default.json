@@ -1,0 +1,16 @@
+{
+  "kernel": "softmax_wide",
+  "tag": "default",
+  "depths": {
+    "m": 2,
+    "out": 2,
+    "xa": 2,
+    "xb": 2
+  },
+  "secs": 96.2,
+  "csim_compatible": true,
+  "cosim": "DEADLOCK",
+  "vitis_suggest": {
+    "xb": 3
+  }
+}

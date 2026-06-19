@@ -1,0 +1,16 @@
+{
+  "kernel": "fanout3",
+  "tag": "global",
+  "depths": {
+    "c1": 512,
+    "c2": 512,
+    "c3": 512,
+    "o2": 512,
+    "o3": 512,
+    "r": 512
+  },
+  "secs": 100.1,
+  "csim_compatible": true,
+  "cosim": "PASS",
+  "vitis_suggest": {}
+}

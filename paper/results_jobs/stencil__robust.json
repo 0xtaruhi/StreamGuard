@@ -1,0 +1,12 @@
+{
+  "kernel": "stencil",
+  "tag": "robust",
+  "depths": {
+    "px": 8,
+    "win": 2
+  },
+  "secs": 110.3,
+  "csim_compatible": true,
+  "cosim": "PASS",
+  "vitis_suggest": {}
+}

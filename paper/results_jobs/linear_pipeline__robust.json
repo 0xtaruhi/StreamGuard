@@ -1,0 +1,19 @@
+{
+  "kernel": "linear_pipeline",
+  "tag": "robust",
+  "depths": {
+    "s0": 1,
+    "s1": 1,
+    "s2": 1,
+    "s3": 1
+  },
+  "secs": 108.8,
+  "csim_compatible": true,
+  "cosim": "PASS",
+  "vitis_suggest": {
+    "s0": 2,
+    "s1": 2,
+    "s2": 2,
+    "s3": 2
+  }
+}

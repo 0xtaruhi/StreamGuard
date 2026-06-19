@@ -1,0 +1,21 @@
+{
+  "kernel": "fork_join",
+  "tag": "robust",
+  "depths": {
+    "out": 1,
+    "p": 1,
+    "q": 1,
+    "r": 1,
+    "s": 1
+  },
+  "secs": 109.3,
+  "csim_compatible": true,
+  "cosim": "PASS",
+  "vitis_suggest": {
+    "p": 2,
+    "q": 2,
+    "r": 2,
+    "s": 2,
+    "out_r": 2
+  }
+}

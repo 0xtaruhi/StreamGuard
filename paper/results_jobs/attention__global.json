@@ -1,0 +1,16 @@
+{
+  "kernel": "attention",
+  "tag": "global",
+  "depths": {
+    "ex": 256,
+    "m": 256,
+    "out": 256,
+    "sa": 256,
+    "sb": 256,
+    "v": 256
+  },
+  "secs": 100.5,
+  "csim_compatible": true,
+  "cosim": "PASS",
+  "vitis_suggest": {}
+}

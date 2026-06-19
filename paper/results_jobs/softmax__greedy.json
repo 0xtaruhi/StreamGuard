@@ -1,0 +1,18 @@
+{
+  "kernel": "softmax",
+  "tag": "greedy",
+  "depths": {
+    "m": 1,
+    "out": 1,
+    "xa": 1,
+    "xb": 7
+  },
+  "secs": 107.9,
+  "csim_compatible": true,
+  "cosim": "DEADLOCK",
+  "vitis_suggest": {
+    "xa": 2,
+    "m": 2,
+    "out_r": 2
+  }
+}

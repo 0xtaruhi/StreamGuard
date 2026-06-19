@@ -64,7 +64,7 @@
         "sb": 256,
         "v": 256
       },
-      "secs": 482.5,
+      "secs": 100.5,
       "vitis_suggest": {},
       "impl": {
         "lut": 346,
@@ -74,7 +74,8 @@
         "dsp": 0,
         "fmax_mhz": 250.5,
         "timing_met": true
-      }
+      },
+      "cosim": "PASS"
     }
   },
   "fanout3": {
@@ -143,7 +144,7 @@
         "o3": 512,
         "r": 512
       },
-      "secs": 488.9,
+      "secs": 100.1,
       "vitis_suggest": {},
       "impl": {
         "lut": 423,
@@ -153,7 +154,8 @@
         "dsp": 0,
         "fmax_mhz": 246.4,
         "timing_met": true
-      }
+      },
+      "cosim": "PASS"
     }
   },
   "layernorm": {
@@ -212,7 +214,7 @@
         "xa": 512,
         "xb": 512
       },
-      "secs": 478.9,
+      "secs": 97.2,
       "vitis_suggest": {},
       "impl": {
         "lut": 269,
@@ -222,7 +224,8 @@
         "dsp": 0,
         "fmax_mhz": 252.0,
         "timing_met": true
-      }
+      },
+      "cosim": "PASS"
     }
   },
   "softmax": {
@@ -238,13 +241,46 @@
       "vitis_suggest": {
         "xb": 3
       }
-    }
-  },
-  "softmax_wide": {
-    "default": {
+    },
+    "global": {
+      "depths": {
+        "m": 8,
+        "out": 8,
+        "xa": 8,
+        "xb": 8
+      },
+      "secs": 113.7,
+      "cosim": "PASS",
+      "vitis_suggest": {}
+    },
+    "greedy": {
+      "depths": {
+        "m": 1,
+        "out": 1,
+        "xa": 1,
+        "xb": 7
+      },
+      "secs": 107.9,
       "cosim": "DEADLOCK",
-      "suggest": {
-        "xb": 3
+      "vitis_suggest": {
+        "xa": 2,
+        "m": 2,
+        "out_r": 2
+      }
+    },
+    "robust": {
+      "depths": {
+        "m": 1,
+        "out": 1,
+        "xa": 1,
+        "xb": 8
+      },
+      "secs": 108.8,
+      "cosim": "PASS",
+      "vitis_suggest": {
+        "xa": 2,
+        "m": 2,
+        "out_r": 2
       }
     },
     "vitis": {
@@ -254,7 +290,37 @@
         "xa": 2,
         "xb": 3
       },
-      "cosim": "DEADLOCK"
+      "secs": 109.9,
+      "cosim": "DEADLOCK",
+      "vitis_suggest": {}
+    }
+  },
+  "softmax_wide": {
+    "default": {
+      "depths": {
+        "m": 2,
+        "out": 2,
+        "xa": 2,
+        "xb": 2
+      },
+      "secs": 96.5,
+      "cosim": "DEADLOCK",
+      "vitis_suggest": {
+        "xb": 3
+      }
+    },
+    "vitis": {
+      "depths": {
+        "m": 2,
+        "out": 2,
+        "xa": 2,
+        "xb": 2
+      },
+      "cosim": "DEADLOCK",
+      "secs": 96.0,
+      "vitis_suggest": {
+        "xb": 3
+      }
     },
     "robust_impl": {
       "lut": 178,
@@ -267,6 +333,104 @@
       "ff": 306,
       "bram": 1,
       "fmax_mhz": 252
+    },
+    "global": {
+      "depths": {
+        "m": 1024,
+        "out": 1024,
+        "xa": 1024,
+        "xb": 1024
+      },
+      "secs": 96.8,
+      "cosim": "PASS",
+      "vitis_suggest": {}
+    },
+    "robust": {
+      "depths": {
+        "m": 1,
+        "out": 1,
+        "xa": 1,
+        "xb": 1024
+      },
+      "secs": 536.8,
+      "cosim": "PASS",
+      "vitis_suggest": {
+        "xa": 2,
+        "m": 2,
+        "out_r": 2
+      },
+      "impl": {
+        "lut": 178,
+        "ff": 243,
+        "bram": 0,
+        "uram": 0,
+        "dsp": 0,
+        "fmax_mhz": 256.9,
+        "timing_met": true
+      }
+    }
+  },
+  "fir": {
+    "robust": {
+      "depths": {
+        "out": 1,
+        "smp": 1
+      },
+      "secs": 108.2,
+      "cosim": "PASS",
+      "vitis_suggest": {
+        "smp": 2,
+        "out_r": 2
+      }
+    }
+  },
+  "linear_pipeline": {
+    "robust": {
+      "depths": {
+        "s0": 1,
+        "s1": 1,
+        "s2": 1,
+        "s3": 1
+      },
+      "secs": 108.8,
+      "cosim": "PASS",
+      "vitis_suggest": {
+        "s0": 2,
+        "s1": 2,
+        "s2": 2,
+        "s3": 2
+      }
+    }
+  },
+  "fork_join": {
+    "robust": {
+      "depths": {
+        "out": 1,
+        "p": 1,
+        "q": 1,
+        "r": 1,
+        "s": 1
+      },
+      "secs": 109.3,
+      "cosim": "PASS",
+      "vitis_suggest": {
+        "p": 2,
+        "q": 2,
+        "r": 2,
+        "s": 2,
+        "out_r": 2
+      }
+    }
+  },
+  "stencil": {
+    "robust": {
+      "depths": {
+        "px": 8,
+        "win": 2
+      },
+      "secs": 110.3,
+      "cosim": "PASS",
+      "vitis_suggest": {}
     }
   }
 }

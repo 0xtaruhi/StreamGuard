@@ -1,0 +1,27 @@
+{
+  "kernel": "softmax_wide",
+  "tag": "robust",
+  "depths": {
+    "m": 1,
+    "out": 1,
+    "xa": 1,
+    "xb": 1024
+  },
+  "secs": 536.8,
+  "csim_compatible": true,
+  "cosim": "PASS",
+  "vitis_suggest": {
+    "xa": 2,
+    "m": 2,
+    "out_r": 2
+  },
+  "impl": {
+    "lut": 178,
+    "ff": 243,
+    "bram": 0,
+    "uram": 0,
+    "dsp": 0,
+    "fmax_mhz": 256.9,
+    "timing_met": true
+  }
+}

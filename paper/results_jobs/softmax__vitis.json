@@ -1,0 +1,14 @@
+{
+  "kernel": "softmax",
+  "tag": "vitis",
+  "depths": {
+    "m": 2,
+    "out": 2,
+    "xa": 2,
+    "xb": 3
+  },
+  "secs": 109.9,
+  "csim_compatible": true,
+  "cosim": "DEADLOCK",
+  "vitis_suggest": {}
+}
