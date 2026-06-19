@@ -1,0 +1,27 @@
+# 2D stencil with a line-buffer reuse stage. The line-buffer consumes a burst of
+# a full row (8 pixels) before emitting a window result. Acyclic, rate-balanced
+# at the row granularity -> deadlock-free; StreamGuard proves depth 1 suffices,
+# vs a global over-provisioning baseline that would size every FIFO for a row.
+name: stencil
+actors:
+  load:
+    kind: periodic
+    body:
+      - loop: 8
+        body: [{write: px}]
+  linebuf:
+    kind: periodic
+    body:
+      - loop: 8
+        body: [{read: px}]
+      - compute: 2
+      - loop: 8
+        body: [{write: win}]
+  store:
+    kind: periodic
+    body:
+      - loop: 8
+        body: [{read: win}]
+channels:
+  px:  {src: load,    dst: linebuf, width: 8}
+  win: {src: linebuf, dst: store,   width: 8}

@@ -1,0 +1,172 @@
+# StreamGuard — Status
+
+## Milestone 1 — Core engine + benchmarks + tests ✅ (done)
+
+End-to-end runnable analyzer in Python 3.12 (uv-managed `.venv`).
+
+Implemented (`streamguard/`):
+- `ir.py` — IR dataclasses + structural validation.
+- `frontend/yaml_frontend.py` — YAML IR loader. `frontend/cpp_frontend.py` — stub.
+- `automaton.py` — per-actor atomic-step access automata.
+- `checker.py` — eager-simulation deadlock checker (primary) + exhaustive BFS
+  (validation) + peak-occupancy tracking; `certificate.py`.
+- `sdf.py` — repetition vector / rate-consistency (unbounded-buffer detection).
+- `cost.py` — FPGA buffer cost model (REG / LUTRAM-SRL / BRAM18 / URAM).
+- `waitfor.py` — wait-for graph + deadlock-cycle SCC classification.
+- `synth.py` — greedy cost-aware depth synthesis + local minimization.
+- `repair.py` — repair advisor. `report.py` + `cli.py` — output & CLI.
+
+Benchmarks (`benchmarks/`, 12): `burst_feedback`,
+`burst_feedback_interleaved`, `linear_pipeline`, `fir`, `stencil`, `softmax`,
+`fork_join`, `iir_feedback`, `iir_feedback_fixed`, `gemm_systolic`,
+`unbounded_rate`, `genuine_deadlock`.
+
+Tests (`tests/`, 52 passing): checker verdicts, synthesis minimality, SDF,
+wait-for, repair, frontend validation, and **determinacy** (eager == exhaustive
+on every benchmark — empirical schedule-independence).
+
+### Notable validated results
+- `burst_feedback`: deadlock at depth < 4 → synthesizes x=4,y=3 (verified minimal).
+- `softmax`: **acyclic dataflow graph that still deadlocks** because `load`
+  interleaves writes to two channels (wait-for cycle from intra-actor ordering);
+  synthesizes `xb=7`. This is the headline "compile-time catches what a quick
+  look at the graph misses" example.
+- `iir_feedback` / `genuine_deadlock`: read-empty cycles → UNFIXABLE by sizing,
+  advises an initial token.
+- `unbounded_rate`: rate-inconsistent → UNBOUNDED (no depth helps).
+
+### Honest scope notes (for the paper)
+- For a *purely acyclic* dataflow graph with single-channel-at-a-time actors,
+  deadlock-freedom needs only depth 1; non-trivial deadlock depths arise from
+  cycles **or** from intra-actor multi-channel write ordering (e.g. `softmax`).
+  Depth for *throughput/II* is a separate concern (future work / FIFOAdvisor
+  territory).
+
+## Milestone 2 — libclang HLS C++ frontend ✅ (done)
+
+`streamguard/frontend/cpp_frontend.py` extracts a `Program` directly from
+Vitis-style HLS C++ via libclang (18.1.1, pip-installed; bundles the native lib):
+
+- Finds the `#pragma HLS dataflow` top (or `--top`); each stage call = an actor,
+  each `hls::stream` local/param = a channel; channel direction inferred from
+  read/write usage of each formal parameter.
+- Walks each stage body **in program order**: `.write()`/`.read()` → Write/Read,
+  affine `for` loops → Loop (constant bound) or witness-bounded parametric Loop;
+  external top-I/O streams → always-enabled no-ops (environment never blocks).
+- Element width from the stream type (`int`→32, `ap_uint<16>`→16, …).
+- `empty()`/`full()`/`read_nb()`/`write_nb()`/`while` → recorded as
+  unsafe/approximate **notes** on the Program (surfaced in the report), not
+  silently modeled.
+- Bundled `hls_stream.h` / `ap_int.h` shims parse designs offline; CLI accepts
+  `.cpp` inputs with `--top` / `--clang-arg` / `--kind`.
+
+Validated: `benchmarks/cpp/{burst_feedback,linear_pipeline,softmax,unsafe_nb}.cpp`
+extract correctly and give verdicts identical to their YAML twins (e.g. C++
+`softmax.cpp` → `xb=7`). Confirmed parsing against the **real Vitis 2025.2
+headers** (`/tools/Xilinx/2025.2/Vitis/include`), not just the shim. 10 new tests
+(`tests/test_cpp_frontend.py`), 62 total passing.
+
+## Milestone 3 — Vitis HLS co-simulation validation harness ✅ (done)
+
+End-to-end: StreamGuard IR -> synthesizable HLS C++ -> Vitis HLS csynth + C/RTL
+co-simulation -> verdict + resources, fully automated.
+
+- **Robust synthesis mode** (`synth.py`, new default): `worstcase_peak_depths`
+  computes the worst-case peak occupancy over all schedules (exhaustive BFS at
+  caps=UB) — the RTL-faithful, deadlock-free-under-any-schedule depths. The
+  previous greedy mode is kept as the "abstract lower bound" (`--mode greedy`).
+- **HLS emitter** (`hls/emit.py`): lowers a `Program` (+depths) to faithful HLS
+  C++ — actors as functions, `#pragma HLS dataflow` top, literal
+  `#pragma HLS stream depth=` pragmas, topologically-ordered calls (so C sim
+  passes), `ap_uint<W>` per channel for resource fidelity, self-checking TB.
+  Cyclic designs are emitted but flagged C-sim-incompatible.
+- **Runner + parsers** (`hls/runner.py`, `hls/reports.py`): `vitis-run --mode hls`
+  via lmod login shell with a wall-clock watchdog; verdict classifier
+  (PASS / DEADLOCK[200-742] / CSIM_FAIL / SYNTH_FAIL / TIMEOUT) + csynth XML
+  resource/II parser. `hls/harness.py` orchestrates emit->run->parse + sweep.
+- **CLI**: `streamguard validate DESIGN [--mode] [--sweep] [--part] ...`.
+
+### Headline validated result (softmax, auto-generated by `validate --sweep`)
+```
+config     verdict     depths
+shallow    DEADLOCK    {m:2,out:2,xa:2,xb:2}   default depths fail
+greedy     DEADLOCK    {m:1,out:1,xa:1,xb:7}   abstract-min under-provisions RTL
+robust     PASS        {m:1,out:8,xa:8,xb:8}   StreamGuard default: deadlock-free on RTL
+global     PASS        {m:8,out:8,xa:8,xb:8}   over-provisioning (m:8 vs robust m:1)
+```
+Every static verdict matches cycle-accurate RTL. The **greedy abstract minimum
+(xb=7) deadlocks in RTL while robust (xb=8) passes** — empirical proof that the
+RTL-faithful depth is the worst-case peak, and that Vitis's own heuristic
+("increase xb to 3") and global default both mis-size. Tests: `test_emit.py`,
+`test_synth_robust.py` (no Vitis); `test_hls_cosim.py` (gated by
+`STREAMGUARD_HLS=1`). 74 pass / 7 skipped without Vitis.
+
+### Honest note
+Robust = worst-case peak is a *sound upper bound* (always RTL-deadlock-free);
+for finite feed-forward pipelines whose RTL follows a near-ASAP schedule it can
+over-provision (e.g. a finite linear pipeline -> UB), where the greedy lower
+bound (depth 1) is what RTL actually needs. StreamGuard reports both, bracketing
+the true requirement.
+
+## Milestone 4 — Vivado place & route (post-route PPA) ✅ (done)
+
+- **ASAP-peak robust depths** (refined): robust = per-channel peak under the
+  as-concurrent-as-possible schedule (`checker.asap_peaks`), which matches RTL
+  dataflow scheduling. For softmax this gives `{m:1,out:1,xa:1,xb:8}` — only the
+  dependency-cycle channel `xb` is deepened (validated: `{xa:1,xb:8,m:1,out:1}`
+  PASSES cosim; the old worst-case-peak needlessly made xa/out deep). Greedy
+  remains the abstract lower bound; robust = max(asap, greedy) channelwise.
+- **Vivado P&R flow**: `export_design -flow impl` in `hls/runner.py`,
+  `vivado_impl.xml` parser (`hls/reports.py::parse_impl_xml`: LUT/FF/BRAM/URAM/
+  DSP/SRL + post-route CP + Fmax + timing-met), `harness.validate(impl=True)`,
+  CLI `validate --impl [--no-cosim]`. ~7 min/config.
+- **Resource benchmark** `softmax_wide` (N=1024): robust deepens only `xb`.
+
+### Headline post-route result (`validate --sweep --impl`, xc7z020, 5 ns)
+```
+config     verdict    LUT   FF   BRAM  Fmax(MHz)  depths
+shallow    DEADLOCK    -     -    -      -         all=2
+greedy     DEADLOCK    -     -    -      -         xb=1023, rest=1
+robust     PASS       178   243   0     257        xb=1024, rest=1
+global     PASS       285   306   1     252        all=1024
+```
+StreamGuard's robust depths **pass C/RTL co-sim and beat global over-provisioning
+on every metric** — 38% fewer LUTs, 21% fewer FFs, fewer BRAMs, and higher Fmax —
+while the abstract-minimum (greedy) and the Vitis default (shallow) both deadlock.
+csynth-level BRAM gap is larger (robust 2 vs global 8 BRAM18) before Vivado
+optimization. Parsers are unit-tested against captured fixtures
+(`tests/test_hls_reports.py`); live runs gated by `STREAMGUARD_HLS=1`.
+
+## Paper revision (post-review) ✅
+
+Addressed a weak-reject review: (1) tightened the theory — Prop 1 is the
+one-step *diamond* property ⇒ confluence without termination (no Newman), with
+the periodic case under fairness + exhaustive backstop; (2) softened RTL/
+certificate overclaims (certificate is "for the abstract blocking-FIFO model";
+RTL is empirical); (5) "minimal-resource" → "cost-aware, locally-minimal";
+(6) fixed FIFOAdvisor authors, artifact statement; refs 9 → 25 (all web-verified).
+Experiments (3,4): added realistic gated kernels **layernorm/attention/fanout3**
+(+ softmax_wide) with full cosim+P&R; added the **Vitis auto-FIFO-sizing
+baseline** — Vitis suggests depth 3–4 but the channels need 256–1024, so Vitis's
+own heuristic **deadlocks** on every gated kernel. Post-route: robust uses 27–42%
+fewer LUTs, 0 vs 1–2 BRAM, equal-or-higher Fmax than global over-provisioning.
+Provenance in `paper/results.json`; reproduce via `paper/run_experiments.py`.
+
+## Paper draft ✅ (FPT, 9 pages: 8 body + refs, IEEE two-column)
+
+`paper/main.tex` + `paper/refs.bib` -> `paper/main.pdf`, 8 pages body + refs,
+compiles with TeXLive 2026 (`module load texlive/2026`; `pdflatex; bibtex;
+pdflatex x2`). Sections: Intro, Background/Motivation, Capacity-Sensitive Deadlock
+Model (formal: Defs + Propositions on confluence, schedule-independence, eager
+soundness/completeness, capacity monotonicity + an ASAP-RTL claim), Design,
+Implementation, Evaluation (static correctness+cost, co-sim, post-P&R PPA,
+front-end fidelity, repair, analysis time, threats), Related Work, Conclusion. All
+numbers are measured/computed (Tables I-V). **Before submission**: fill author/
+affiliation block; verify the FIFOAdvisor citation author list (placeholder, only
+arXiv:2510.20981 known); confirm AMD doc versions and the FPT CFP format/length.
+
+## Next milestones (planned, not started)
+1. Throughput/II-targeted synthesis (vs the current deadlock-only scope).
+3. **ILP/SMT exact-minimal** depth synthesizer (vs greedy) — `z3-solver`/`PuLP`.
+4. **Throughput-aware** synthesis (target II) for non-trivial acyclic depths.
+5. **LaTeX paper** scaffold + experiment tables.

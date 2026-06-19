@@ -1,0 +1,10 @@
+# Streaming FIR filter: a source feeds a tapped-delay filter that emits one
+# output per input. Acyclic, rate 1:1 -> deadlock-free at depth 1.
+name: fir
+actors:
+  src:  {kind: periodic, body: [{write: smp}]}
+  fir:  {kind: periodic, body: [{read: smp}, {compute: 8}, {write: out}]}
+  sink: {kind: periodic, body: [{read: out}]}
+channels:
+  smp: {src: src, dst: fir,  width: 16}
+  out: {src: fir, dst: sink, width: 32}

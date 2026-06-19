@@ -1,0 +1,13 @@
+# Systolic ring: 3 processing elements pass boundary partial-sums around a ring,
+# each emitting a burst of 2 before consuming its neighbor's. The cyclic burst
+# exchange deadlocks when the ring FIFOs are too shallow; StreamGuard sizes each
+# ring FIFO to the minimal depth (2) that keeps the wavefront moving.
+name: gemm_systolic
+actors:
+  pe0: {kind: finite, body: [{write: e0, count: 2}, {read: e2}]}
+  pe1: {kind: finite, body: [{write: e1, count: 2}, {read: e0}]}
+  pe2: {kind: finite, body: [{write: e2, count: 2}, {read: e1}]}
+channels:
+  e0: {src: pe0, dst: pe1, width: 32}
+  e1: {src: pe1, dst: pe2, width: 32}
+  e2: {src: pe2, dst: pe0, width: 32}

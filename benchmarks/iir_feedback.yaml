@@ -1,0 +1,21 @@
+# IIR-style feedback: y[n] = x[n] + a*y[n-1]. The accumulator self-loop 'acc'
+# carries y[n-1]. With NO initial token, the very first read of 'acc' is from an
+# empty FIFO and the whole design deadlocks — a read-empty cycle that no FIFO
+# depth can fix. StreamGuard flags it UNFIXABLE and suggests an initial token.
+# (See iir_feedback_fixed.yaml for the repaired version.)
+name: iir_feedback
+actors:
+  src:  {kind: periodic, body: [{write: x}]}
+  iir:
+    kind: periodic
+    body:
+      - read: x
+      - read: acc      # y[n-1] — loop-carried
+      - compute: 2
+      - write: out
+      - write: acc     # y[n]
+  sink: {kind: periodic, body: [{read: out}]}
+channels:
+  x:   {src: src, dst: iir,  width: 32}
+  acc: {src: iir, dst: iir,  width: 32}            # self feedback, no init token
+  out: {src: iir, dst: sink, width: 32}

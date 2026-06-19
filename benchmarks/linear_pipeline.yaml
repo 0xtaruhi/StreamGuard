@@ -1,0 +1,25 @@
+# Classic acyclic streaming pipeline: load -> preprocess -> compute -> normalize
+# -> store. Rate-consistent, no feedback: deadlock-free at depth 1. StreamGuard
+# certifies a live steady state and proves depth 1 suffices for every FIFO.
+name: linear_pipeline
+actors:
+  load:
+    kind: periodic
+    body: [{write: s0}]
+  preprocess:
+    kind: periodic
+    body: [{read: s0}, {compute: 1}, {write: s1}]
+  compute:
+    kind: periodic
+    body: [{read: s1}, {compute: 3}, {write: s2}]
+  normalize:
+    kind: periodic
+    body: [{read: s2}, {compute: 1}, {write: s3}]
+  store:
+    kind: periodic
+    body: [{read: s3}]
+channels:
+  s0: {src: load,       dst: preprocess, width: 32}
+  s1: {src: preprocess, dst: compute,    width: 32}
+  s2: {src: compute,    dst: normalize,  width: 32}
+  s3: {src: normalize,  dst: store,      width: 32}

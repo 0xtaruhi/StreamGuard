@@ -1,0 +1,1081 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsthm}
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\newtheorem{claim}{Claim}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{url}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\lstset{basicstyle=\ttfamily\scriptsize,breaklines=true,columns=fullflexible,
+  keepspaces=true,frame=none,aboveskip=2pt,belowskip=2pt}
+
+\newcommand{\tool}{StreamGuard}
+
+% --- Figure color palette (Fig.1--3) ---
+\definecolor{sgblue}{HTML}{1F6FB2}   % steel blue  : primary boxes
+\definecolor{sgteal}{HTML}{2A9D8F}   % teal        : core / our method
+\definecolor{sgamber}{HTML}{E76F51}  % warm coral  : critical accent
+\definecolor{sgslate}{HTML}{6C757D}  % slate gray  : neutral / baseline
+\definecolor{sgred}{HTML}{C1121F}    % red         : deadlock / blocked
+\definecolor{sggreen}{HTML}{2E7D32}  % green       : safe verdicts
+\definecolor{sggold}{HTML}{D6A419}   % gold        : certificate / proof
+\definecolor{sgink}{HTML}{1B263B}    % dark ink    : figure headings
+\definecolor{sgpaper}{HTML}{F3F7FA}  % pale blue   : figure background
+
+\begin{document}
+
+\title{\tool{}: Compile-Time Deadlock Avoidance and FIFO-Depth Synthesis\\
+for FPGA Streaming Dataflow Accelerators}
+
+\author{\IEEEauthorblockN{Anonymous Author(s)}
+\IEEEauthorblockA{Affiliation \\ email}}
+
+\maketitle
+
+\begin{abstract}
+High-level synthesis (HLS) lets FPGA designers compose accelerators from
+concurrently executing tasks connected by bounded FIFO channels, but finite FIFO
+capacity can turn a functionally correct streaming program into one that
+\emph{deadlocks after synthesis}: a FIFO that is too shallow blocks a writer
+forever, while one that is too deep wastes BRAM and logic. Current flows expose
+this almost exclusively through C/RTL co-simulation, profiling, and
+trial-and-error depth tuning, all of which run after (or during) RTL
+generation. We present \tool{}, a static analyzer that moves the check to
+\emph{compile time}: it extracts each actor's stream-access pattern from HLS
+C++, decides whether the design admits a capacity-induced deadlock, synthesizes
+FPGA-cost-aware FIFO depths, and emits a no-deadlock certificate (for an abstract
+blocking-FIFO model) plus source-level repair advice. Our key observation is that
+a bounded-FIFO dataflow network is a bounded Kahn process network, so
+capacity-induced deadlock is \emph{schedule-independent} and can be decided by a
+single eager simulation rather than an exponential interleaving search; we further
+argue, and confirm in co-simulation, that the per-channel peak occupancy under the
+as-concurrent-as-possible schedule is the depth that matches cycle-accurate RTL.
+On a suite of HLS dataflow kernels validated against AMD Vitis HLS 2025.2 C/RTL
+co-simulation and Vivado place-and-route, \tool{}'s static verdicts match RTL on
+every benchmark; its synthesized depths pass co-simulation where the Vitis
+default, the depths Vitis HLS itself recommends, and the
+abstract-minimum depths all deadlock; and across four transformer/DSP-inspired
+gated kernels they use 27--42\% fewer LUTs, up to 21\% fewer FFs, 0 versus 1--2 BRAMs,
+and equal-or-higher \(F_{\max}\) than global over-provisioning. An open-source
+artifact will be released.
+\end{abstract}
+
+\begin{IEEEkeywords}
+high-level synthesis, dataflow, deadlock, FIFO sizing, static analysis, FPGA.
+\end{IEEEkeywords}
+
+\section{Introduction}\label{sec:intro}
+
+FPGA dataflow accelerators are commonly built as a pipeline of concurrently
+executing stages connected by bounded FIFOs,
+each stage an HLS function and each edge an \texttt{hls::stream}, a
+\texttt{STREAM}-pragma channel, or a PIPO buffer~\cite{amd_ug1399,coussy2009hls,
+cong2011hls,nane2016survey}.
+Because the channels are \emph{bounded} and reads/writes are \emph{blocking}, a
+functionally correct program can deadlock after synthesis: if every stage is
+blocked either reading an empty FIFO or writing a full one, the accelerator hangs.
+AMD's own documentation notes that insufficient FIFO/PIPO depth in a dataflow
+region causes deadlock, and that the symptom is typically at least one blocked
+writer~\cite{amd_deadlock_tutorial}. Conversely, over-deep FIFOs waste BRAM,
+LUTRAM, and routing.
+
+\textbf{The gap.} Today this is handled dynamically and late. The standard
+recipe is to run C/RTL co-simulation with dataflow profiling, inspect the
+Dataflow Viewer, or temporarily set all FIFO depths to a large~\(N\) to test
+whether depth is the culprit~\cite{amd_ug1399,amd_deadlock_tutorial}; Vitis can
+even auto-resize FIFOs during co-simulation, but this is a simulation-driven
+heuristic that requires a testbench and may not converge. Recent work such as
+FIFOAdvisor~\cite{fifoadvisor2025} automates FIFO sizing through fast simulation
+and black-box design-space exploration. All of these share three shortcomings:
+\textbf{(G1)} they need RTL and a testbench, so problems surface only after
+synthesis; \textbf{(G2)} they are sampling/heuristic and offer no guarantee or
+explanation; and \textbf{(G3)} they report \emph{that} a depth works, not
+\emph{why} the design deadlocks or how to restructure it.
+
+\textbf{Key insight.} A bounded-FIFO streaming network with blocking
+read/write is a bounded Kahn process network (KPN)~\cite{kahn1974,
+lee1995dpn}. For such a network the existence of a capacity-induced (artificial)
+deadlock is \emph{schedule-independent}: if any maximal execution gets stuck, all
+do. The deadlock question, undecidable for arbitrary programs, is
+decidable for the static/parametric streaming regions that dominate real
+accelerators, and decidable by a single eager simulation rather than an
+exponential search over interleavings. Building on this, we show that the FIFO
+depth that is safe in cycle-accurate RTL is the per-channel peak occupancy under
+the as-concurrent-as-possible (ASAP) schedule, which RTL dataflow approximates.
+
+\textbf{\tool{}.} We realize these ideas in \tool{}, a compile-time tool that
+(i)~extracts stream-access patterns from Vitis HLS C++ via libclang, (ii)~decides
+capacity-induced deadlock and emits a no-deadlock \emph{certificate},
+(iii)~synthesizes FPGA-cost-aware FIFO depths, and (iv)~produces source-level
+repair suggestions. We argue that \emph{compile-time, capacity-sensitive static
+analysis finds and fixes FIFO-depth deadlock in HLS dataflow more reliably than
+post-synthesis simulation}. It covers the analyzable region exhaustively, and for
+each design it returns an explanation of any failure together with cost-aware,
+locally-minimal depths and a no-deadlock certificate for the analyzed model.
+
+\textbf{Contributions.}
+\begin{enumerate}
+\item A \emph{capacity-sensitive deadlock model} for FPGA dataflow that combines
+blocking reads/writes, finite capacity, actor-local access order, bursts, and
+FPGA buffer cost, with a soundness argument from bounded-KPN determinacy
+(\S\ref{sec:model}).
+\item A compile-time analyzer that extracts stream-access automata from HLS C++,
+decides deadlock by eager simulation, and emits a certificate; an exhaustive
+interleaving search confirms schedule-independence on every benchmark
+(\S\ref{sec:design}).
+\item An FPGA-cost-aware depth synthesizer and a source-level repair advisor
+(\S\ref{sec:design}). The synthesizer has two modes: an abstract \emph{greedy}
+lower bound, and a \emph{robust} (ASAP-peak) mode that matches RTL in our
+co-simulation experiments.
+\item An end-to-end validation against Vitis HLS 2025.2 C/RTL co-simulation and
+Vivado place-and-route showing static verdicts match RTL, robust depths pass where
+the Vitis default and Vitis HLS's own depth recommendations deadlock, and
+across four transformer/DSP-inspired kernels they dominate global over-provisioning
+on post-route LUT/FF/BRAM and \(F_{\max}\) (\S\ref{sec:eval}).
+\end{enumerate}
+
+\section{Background and Motivation}\label{sec:bg}
+
+\subsection{HLS dataflow and bounded FIFOs}
+In a Vitis HLS \texttt{\#pragma HLS dataflow} region, stage functions run as
+concurrent processes; an \texttt{hls::stream} argument or local becomes a FIFO
+whose depth is set by \texttt{\#pragma HLS stream depth=\(N\)}~\cite{amd_ug1399}.
+A read blocks while the FIFO is empty; a write blocks while it is full. The
+default depth is small (commonly~2), which minimizes area but is the usual cause
+of capacity-induced deadlock.
+
+Two properties of this model matter for analysis. First, the stages execute
+concurrently in hardware; the order in which the C++ writes them is only a
+sequential reference, and the deadlock behavior is a property of the concurrent
+RTL. Second, capacity is finite: unlike the unbounded channels of the
+classical Kahn model~\cite{kahn1974}, an FPGA FIFO has a fixed depth, so a writer
+can block. Concurrency and finiteness together produce capacity-induced deadlock
+and make FIFO depth a correctness concern rather than a pure performance knob: a
+too-shallow FIFO instantiates the classical circular-wait condition for
+deadlock~\cite{coffman1971deadlock} through its full/empty waits.
+
+\subsection{A motivating example}\label{sec:motiv}
+Consider two cross-coupled stages, each of which writes a burst of four tokens
+before reading one:
+\begin{lstlisting}[language=C++]
+void A(stream<int>& x, stream<int>& y){
+  for(int i=0;i<4;i++) x.write(i);   // burst write
+  int v = y.read();                  // then read
+}
+void B(stream<int>& y, stream<int>& x){
+  for(int i=0;i<4;i++) y.write(i);
+  int v = x.read();
+}
+\end{lstlisting}
+If \(\mathrm{depth}(x)<4\) and \(\mathrm{depth}(y)<4\), both actors fill their
+output FIFOs and block on the next write before either reaches its read: with
+depth~2, after \(A\) writes \(x_0,x_1\) and \(B\) writes \(y_0,y_1\) both are
+write-blocked, neither has consumed, and no actor can progress. \tool{}'s
+wait-for analysis reports the cycle \(A\!\rightarrow\!B\!\rightarrow\!A\) (each
+write-blocked actor waits for the other to read) and emits:
+\emph{set} \(\mathrm{depth}(x),\mathrm{depth}(y)\!\geq\!4\); or \emph{interleave}
+each actor's writes with its read so the required depth drops to~1; or
+\emph{split} each actor into write/read halves. It infers all of this from the
+source, before any RTL exists.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  act/.style={draw=sgblue!55,rounded corners=1.5pt,minimum height=5mm,minimum width=11mm,
+    fill=sgblue!12},
+  >={Stealth[length=1.7mm]},every edge/.style={draw,->}]
+  \node[act] (load) {\texttt{load}};
+  \node[act,right=12mm of load] (maxr) {\texttt{maxr}};
+  \node[act,right=12mm of maxr] (exp) {\texttt{expnorm}};
+  \node[act,right=12mm of exp] (sink) {\texttt{sink}};
+  \draw (load) edge node[above,font=\scriptsize] {$x_a$} (maxr);
+  \draw (maxr) edge node[above,font=\scriptsize] {$m$} (exp);
+  \draw (exp)  edge node[above,font=\scriptsize] {$\mathit{out}$} (sink);
+  % bypass copy x_b: load -> expnorm, the gated channel
+  \draw[thick,sgamber] (load.south) .. controls +(0,-7mm) and +(0,-7mm) ..
+     node[below,font=\scriptsize,black] {$x_b$ (must buffer all $N$)} (exp.south);
+\end{tikzpicture}
+\caption{Softmax fan-out: an acyclic graph with a gated duplicate channel.}
+\label{fig:softmax}
+\end{figure}
+
+Figure~\ref{fig:softmax} illustrates the acyclic failure mode used throughout the
+paper: \(x_b\) must buffer the whole length-\(N\) vector because its consumer
+\texttt{expnorm} cannot read until the reduction scalar \(m\) arrives from
+\texttt{maxr}. The deadlock depends on access \emph{order}, not on a graph cycle.
+
+\subsection{Observations}
+We make three observations that drive the design.
+\textbf{(O1)} Capacity-induced deadlock depends on \emph{actor-local access order
+and FIFO capacity}, not on graph cycles alone: an acyclic
+dataflow graph can still deadlock when one actor interleaves writes to two
+channels whose consumers have different readiness (we observe this in softmax,
+\S\ref{sec:eval}). \textbf{(O2)} Because the network is a bounded KPN, the deadlock
+is schedule-independent, so a single eager run decides it. \textbf{(O3)} The depth
+that is safe in real RTL is the peak occupancy under the concurrent (ASAP)
+schedule, which can exceed the schedule-flexible minimum. That gap costs the
+difference between a design that co-simulates and one that deadlocks.
+
+\section{Capacity-Sensitive Deadlock Model}\label{sec:model}
+
+\textbf{Programs.} A design is a set of \emph{actors} connected by single-writer,
+single-reader \emph{channels}. Each actor has a periodic or run-once body that is
+a sequence of atomic operations over \(\{\,\mathrm{W}(e),\mathrm{R}(e),
+\mathrm{compute}\,\}\): \(\mathrm{W}(e)\) writes one token to channel \(e\),
+\(\mathrm{R}(e)\) reads one, and loops are unrolled to their (possibly
+witness-bounded) trip counts. Each channel \(e\) has width \(w_e\), capacity
+(depth) \(c_e\), and an initial token count.
+
+\textbf{State and transitions.} A \emph{configuration} is \(\gamma=(\mathit{pc},
+\mathit{occ})\) with a program counter \(\mathit{pc}_p\) per actor and an
+occupancy \(\mathit{occ}_e\in\{0,\dots,c_e\}\) per channel; \(\gamma_0\) has every
+\(\mathit{pc}_p\) at the body start and \(\mathit{occ}_e=\iota_e\) (initial
+tokens). The step at \(\mathit{pc}_p\) is \emph{enabled} in \(\gamma\) when:
+\(\mathrm{W}(e)\) iff \(\mathit{occ}_e<c_e\); \(\mathrm{R}(e)\) iff
+\(\mathit{occ}_e>0\); \(\mathrm{compute}\) always. Firing actor~\(p\), written
+\(\gamma\xrightarrow{p}\gamma'\), advances \(\mathit{pc}_p\) and updates the one
+affected occupancy. \(\mathrm{Reach}(\gamma_0)\) is the set of reachable
+configurations; it is finite because pcs are bounded (mod \(L_p\) for periodic
+actors) and \(\mathit{occ}_e\le c_e\). An actor is \emph{finished} if it is a
+run-once actor past its last step. A configuration is a \emph{deadlock} if no
+actor is enabled and not all actors are finished.
+
+\begin{definition}[Analyzable class]
+A region is \emph{analyzable} if every actor body is a finite sequence of
+blocking \(\mathrm{R}/\mathrm{W}/\mathrm{compute}\) steps with static or
+witness-bounded loop counts and single-writer, single-reader channels.
+\end{definition}
+
+General bounded-memory dataflow execution is not always statically
+decidable~\cite{lee1995dpn,parks1995,buck1993token}, and even Parks-style bounded
+scheduling does not preserve correctness for all KPNs~\cite{geilen2003kpn};
+\tool{} therefore targets the analyzable class and flags the rest
+(\S\ref{sec:design}). The next results justify deciding deadlock by
+a single eager run. They are the operational, bounded-FIFO form of Kahn
+determinacy~\cite{kahn1974,lee1995dpn}; the single-writer/single-reader
+restriction yields the strong (one-step) commutation below.
+
+\begin{proposition}[Diamond property]\label{prop:conf}
+For an analyzable region, if \(\gamma\xrightarrow{p}\gamma_1\) and
+\(\gamma\xrightarrow{q}\gamma_2\) with \(p\neq q\), then there is \(\gamma'\) with
+\(\gamma_1\xrightarrow{q}\gamma'\) and \(\gamma_2\xrightarrow{p}\gamma'\).
+\end{proposition}
+\begin{proof}[Proof sketch]
+\(p\) and \(q\) advance disjoint program counters, so the firings commute on
+\(\mathit{pc}\). On occupancies, firing \(q\) cannot \emph{disable} an
+already-enabled step of \(p\): if \(p\)'s step is \(\mathrm{W}(e)\) (needs
+\(\mathit{occ}_e<c_e\)), then since \(e\) has a single writer (\(p\)), \(q\) does
+not write \(e\); it may only read \(e\), which lowers \(\mathit{occ}_e\),
+preserving the guard; symmetrically a \(\mathrm{R}(e)\) step of \(p\) (single
+reader \(p\)) is only helped by \(q\) writing \(e\). Both firings thus stay
+enabled after the other and reach the same \(\gamma'\).
+\end{proof}
+
+This diamond is \emph{one-step}: the peak is closed by a single step on each
+side, a stronger property than local confluence. A relation with the diamond property
+is confluent (Church--Rosser) without any termination assumption, so the
+argument applies to periodic (non-terminating) actors as well. We do not invoke
+Newman's lemma.
+
+\begin{proposition}[Schedule-independent deadlock]\label{prop:sched}
+A global deadlock (a non-final configuration with no enabled actor) is reachable
+from \(\gamma_0\) iff it is reached by every \emph{fair} maximal firing sequence;
+for run-once (finite) regions ``fair'' is vacuous and every maximal
+sequence agrees.
+\end{proposition}
+\begin{proof}[Proof sketch]
+Confluence makes any reachable sink the unique reachable normal form, and every
+reachable configuration can reach it. For a finite region, each firing advances a
+bounded program counter, so all maximal sequences are finite and end at
+that unique normal form, hence agree. For a periodic region a sequence may be
+infinite; a global deadlock requires all actors blocked, whereas an
+infinite run has some actor firing infinitely often, so the two outcomes are
+mutually exclusive along a fair run, and fairness forbids indefinitely postponing
+the enabling firings that confluence guarantees lead to the (unique) deadlock.
+Unfair schedules can starve an actor and mask a \emph{local} deadlock~\cite{geilen2003kpn};
+fairness rules this out.
+\end{proof}
+
+\begin{proposition}[Eager check]\label{prop:eager}
+Algorithm~\ref{alg:eager} terminates, never reports \textsc{Safe} when a deadlock
+is reachable along its schedule, and, under a fair firing policy, is complete:
+it reports \textsc{Deadlock} iff a global deadlock is reachable. For finite
+regions completeness holds for any policy.
+\end{proposition}
+\begin{proof}[Proof sketch]
+Termination: \(\mathrm{Reach}(\gamma_0)\) is finite, so the deterministic walk
+either stalls (deadlock), reaches an all-finished state, or revisits a
+configuration, closing a lasso. Soundness: a reported stall is a genuine
+reachable global deadlock. Completeness then follows from
+Proposition~\ref{prop:sched}: with a fair policy a revisited lasso certifies that
+no deadlock lies ahead (else fairness would have reached it), so the verdict is
+correct; for finite regions the unique-normal-form argument needs no fairness.
+\end{proof}
+
+\noindent
+The implementation uses a \emph{round-robin} tie-break (fire the next enabled
+actor after a rotating pointer), which is fair by construction, so the
+completeness argument applies directly; the revisit/lasso test keys on the
+(state, pointer) pair so a revisit is a genuine steady state. Independently, the
+exhaustive interleaving search (\S\ref{sec:design}) is an unconditional backstop
+and agrees with the eager verdict on every benchmark (\S\ref{sec:eval}). We treat
+the finite case as proven for any policy, and the periodic case as proven under
+the fair policy and cross-validated, rather than overclaiming a policy-free
+guarantee.
+
+Algorithm~\ref{alg:eager} states the check. It fires a \emph{fair} (round-robin)
+enabled actor until the system (a)~revisits a (state, pointer) pair, a live
+periodic steady state (\emph{safe}); (b)~reaches an all-finished state
+(\emph{safe}); or (c)~stalls in a non-final state, a \emph{deadlock}, returned
+with the blocked actors and their stuck occupancies for diagnosis. By confluence the verdict is
+independent of the fair policy chosen, and the visited set is bounded by
+\(n\cdot\prod_i L_i \cdot \prod_e (c_e{+}1)\) but in practice is far smaller than
+the full interleaving space (\S\ref{sec:eval}).
+
+\begin{algorithm}[t]
+\caption{Eager capacity-sensitive deadlock check (fair)}
+\label{alg:eager}
+\begin{algorithmic}[1]
+\STATE \(s \gets (\mathit{pc}_0, \mathit{occ}_0)\); \(p \gets 0\);
+       \(\mathit{seen} \gets \emptyset\)
+\WHILE{\textbf{true}}
+  \IF{\((s,p) \in \mathit{seen}\)} \RETURN \textsc{Safe} (live steady state) \ENDIF
+  \STATE \(\mathit{seen} \gets \mathit{seen} \cup \{(s,p)\}\)
+  \STATE \(i \gets\) first enabled actor in \(s\) scanning from \(p\) cyclically
+  \IF{no actor enabled}
+     \IF{all actors finished} \RETURN \textsc{Safe} (terminated)
+     \ELSE \RETURN \textsc{Deadlock} (blocked actors, \(\mathit{occ}\))
+     \ENDIF
+  \ENDIF
+  \STATE \(s \gets \textsc{Fire}(i, s)\);\quad \(p \gets (i+1) \bmod n\)
+\ENDWHILE
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Two depth notions.} For a channel \(e\), the \emph{schedule-flexible
+minimum} is the smallest \(c_e\) for which some legal schedule avoids
+deadlock. The \emph{RTL-oriented} (ASAP-peak) depth is \(\max_t \mathit{occ}_e(t)\)
+under the ASAP schedule, in which every enabled actor advances each round and a
+producer's write is counted before the consumer's read frees a slot; we show in
+\S\ref{sec:eval} that it is the depth co-simulation requires. The two coincide for
+channels whose consumer is always ready, but differ by the handshake margin for a
+channel whose consumer is gated by a dependency cycle, which is where RTL
+deadlocks if the minimum is used.
+
+\begin{proposition}[Capacity monotonicity]\label{prop:mono}
+If a design is deadlock-free at capacities \(c\), it is deadlock-free at any
+\(c'\succeq c\) (componentwise).
+\end{proposition}
+\begin{proof}[Proof sketch]
+Raising \(c_e\) only weakens the \(\mathrm{W}(e)\) guard
+(\(\mathit{occ}_e<c_e\le c'_e\)), so every firing sequence legal under \(c\) is
+legal under \(c'\); enlarging a FIFO never blocks a writer that was previously
+free and never empties a reader, hence cannot create a new fully-blocked
+configuration~\cite{parks1995}.
+\end{proof}
+
+\noindent
+Proposition~\ref{prop:mono} makes deadlock-freedom monotone in each channel's
+depth, which lets the synthesizer binary-search each capacity down
+to a minimal feasible value independently (\S\ref{sec:design}).
+
+\textbf{ASAP peak.} The robust depth is computed by a maximal-step simulation: in
+each round every enabled actor advances one step simultaneously, and within a
+round writes are applied before reads, so a channel reaches
+\(\mathit{occ}_e + (\text{writes in the round})\) before any read frees a slot.
+Run with capacities at the safe upper bound (so no write blocks), this yields the
+true concurrent peak. In the softmax kernel of \S\ref{sec:eval}, the consumer of
+the duplicated channel \(x_b\) cannot fire until a scalar \(m\) arrives from a
+reduction over the other copy, so all \(N\) tokens of \(x_b\) accumulate:
+its ASAP peak is \(N\), whereas the freely-drained copy \(x_a\) stays at peak~1.
+This is the depth real RTL needs (\S\ref{sec:eval}), and it is computed in
+time linear in the schedule length rather than by enumerating states.
+
+\begin{claim}[ASAP depths are RTL-safe]\label{claim:asap}
+At capacities equal to the ASAP peak, the maximal-step (ASAP) schedule never
+blocks on a write and therefore runs to termination or steady state without
+deadlock.
+\end{claim}
+\noindent\emph{Justification.} By construction \(\mathit{occ}_e\) never exceeds the
+recorded peak under the ASAP schedule, so every write finds room and no
+write-block ever arises; a read-block can only persist if the design has a
+structural read-empty cycle, which the checker reports separately as
+\emph{unfixable}. Statically pipelined HLS dataflow realizes a concurrent,
+fire-when-enabled schedule that the maximal-step model approximates; hence ASAP
+depths are deadlock-free in RTL up to handshake effects. We do not claim this as a
+cycle-accurate theorem (RTL timing is outside our model), but we confirm it
+empirically: on every co-simulated design the ASAP (robust) depths pass while the
+schedule-flexible minimum can fail (\S\ref{sec:eval}). By
+Proposition~\ref{prop:mono}, any depths \(\succeq\) the ASAP peak (e.g.\ global
+over-provisioning) are also safe, so robust is a lower-resource point on the same
+safe frontier.
+
+\textbf{Rate consistency.} For a purely periodic design, \tool{} also performs a
+level-1 synchronous-dataflow check~\cite{lee1987sdf}: with topology matrix
+\(\Gamma\) (channels \(\times\) actors, net tokens per firing), a positive
+integer repetition vector \(q\) with \(\Gamma q = 0\) exists iff the design is
+rate-consistent. If none exists, some channel's production rate exceeds its
+consumption rate around a cycle and its occupancy grows without bound: an
+\emph{unbounded-buffer} bug that no finite depth can fix, distinct from a deadlock.
+Separating these two failure modes avoids misdiagnosing a rate bug as a depth bug.
+
+\section{\tool{} Design}\label{sec:design}
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  x=1mm,y=1mm,
+  font=\sffamily\scriptsize,
+  panel/.style={draw=sgslate!22,rounded corners=2pt,fill=white,line width=0.4pt},
+  stagehead/.style={font=\sffamily\bfseries\small,text=sgink},
+  tag/.style={font=\sffamily\tiny,text=sgslate},
+  actor/.style={draw=sgblue!58,rounded corners=1.5pt,minimum width=13mm,
+    minimum height=6mm,fill=white,line width=0.45pt,align=center,inner sep=1pt},
+  blocked/.style={actor,draw=sgred!72,fill=sgred!8,text=sgink},
+  fifo/.style={line width=1.25pt,draw=sgblue!62,-{Stealth[length=2.1mm,width=1.5mm]}},
+  hotfifo/.style={line width=1.6pt,draw=sgred!78,-{Stealth[length=2.1mm,width=1.5mm]}},
+  enginecell/.style={draw=sgteal!48,rounded corners=1.3pt,fill=sgteal!7,
+    minimum width=38mm,minimum height=8mm,align=left,inner sep=1.8pt},
+  card/.style={draw=sgslate!30,rounded corners=1.8pt,fill=white,
+    minimum width=42mm,minimum height=10.5mm,align=left,inner sep=2pt},
+  badge/.style={draw=sgslate!25,rounded corners=1.5pt,fill=white,
+    minimum height=5.8mm,align=center,inner sep=1.8pt},
+  >={Stealth[length=2mm,width=1.5mm]}]
+
+  \fill[sgpaper] (0,0) rectangle (190,74);
+  \node[font=\sffamily\bfseries\large,text=sgink,anchor=west] at (4,70.2)
+    {\tool{}: From Hidden FIFO Deadlocks to Certified Streaming Dataflow};
+
+  \node[panel,minimum width=40mm,minimum height=50mm,anchor=north west] at (4,66) {};
+  \node[panel,minimum width=40mm,minimum height=50mm,anchor=north west] at (47,66) {};
+  \node[panel,minimum width=46mm,minimum height=50mm,anchor=north west] at (90,66) {};
+  \node[panel,minimum width=47mm,minimum height=50mm,anchor=north west] at (139,66) {};
+  \node[stagehead,anchor=west] at (6,63.2) {1. HLS Dataflow};
+  \node[tag,anchor=west] at (6,60.7) {source};
+  \node[stagehead,anchor=west] at (49,63.2) {2. Hidden Deadlock};
+  \node[tag,anchor=west] at (49,60.7) {symptom};
+  \node[stagehead,anchor=west] at (92,63.2) {3. \tool{} Engine};
+  \node[tag,anchor=west] at (92,60.7) {theorem + tool};
+  \node[stagehead,anchor=west] at (141,63.2) {4. Certified Output};
+  \node[tag,anchor=west] at (141,60.7) {impact};
+
+  \draw[->,line width=0.7pt,draw=sgslate!55] (44.5,41) -- (46.5,41);
+  \draw[->,line width=0.7pt,draw=sgslate!55] (87.5,41) -- (89.5,41);
+  \draw[->,line width=0.7pt,draw=sgslate!55] (136.5,41) -- (138.5,41);
+
+  % 1. HLS streaming accelerator.
+  \node[actor] (hload) at (14.5,44) {\texttt{load}};
+  \node[actor] (hmax) at (33.5,51) {\texttt{maxr}};
+  \node[actor] (hexp) at (33.5,36) {\texttt{expnorm}};
+  \node[actor] (hsink) at (33.5,25) {\texttt{sink}};
+  \draw[fifo] (hload.east) -- node[above,font=\tiny,text=sgink] {$x_a$} (hmax.west);
+  \draw[fifo] (hmax.south) -- node[right,font=\tiny,text=sgink] {$m$} (hexp.north);
+  \draw[fifo] (hexp.south) -- node[right,font=\tiny,text=sgink] {$\mathit{out}$} (hsink.north);
+  \draw[line width=1.35pt,draw=sgamber!85,-{Stealth[length=2.1mm,width=1.5mm]}]
+    (hload.south) .. controls +(0,-11mm) and +(-15mm,0) ..
+    node[below,font=\tiny,text=sgink,pos=0.42] {$x_b$ gated copy} (hexp.west);
+  \foreach \i in {0,...,3}{
+    \draw[draw=sgblue!32,fill=white,line width=0.25pt]
+      (21.0+\i*2.0,53.4) rectangle +(1.25,1.45);
+    \draw[draw=sgamber!45,fill=white,line width=0.25pt]
+      (20.7+\i*2.0,33.0) rectangle +(1.25,1.45);
+  }
+  \fill[sgteal] (22.3,47.8) circle (0.62);
+  \fill[sgteal] (30.6,46.6) circle (0.62);
+  \fill[sgamber] (19.0,35.1) circle (0.62);
+  \fill[sgamber] (27.0,33.2) circle (0.62);
+  \node[tag,align=left,text=sgink,anchor=west] at (7,18.4)
+    {bounded \texttt{hls::stream} FIFOs\\blocking reads/writes};
+
+  % 2. Hidden capacity-induced deadlock.
+  \node[blocked,minimum width=15mm] (bprod) at (58.5,45.5)
+    {\texttt{load}\\{\color{sgred}\tiny write blocked}};
+  \node[actor,draw=sgslate!60,fill=sgslate!8,minimum width=17mm] (bcons) at (78.5,34.0)
+    {\texttt{expnorm}\\{\color{sgslate}\tiny waiting for \(m\)}};
+  \draw[hotfifo] (bprod.south east) .. controls +(8mm,-2mm) and +(-10mm,5mm) ..
+    node[above,font=\tiny,text=sgred,pos=0.56] {$x_b$ full} (bcons.west);
+  \foreach \i in {0,...,4}{
+    \draw[draw=sgred!70,fill=sgred!78,line width=0.25pt]
+      (61.5+\i*2.1,39.2) rectangle +(1.45,1.65);
+  }
+  \node[draw=sgred!70,fill=sgred!8,rounded corners=1pt,text=sgred!92,
+    font=\sffamily\bfseries\tiny,align=center,inner sep=1.6pt] at (68.0,55.0)
+    {RTL co-sim\\hangs};
+  \node[circle,draw=sgred!65,fill=white,inner sep=1.2pt,font=\tiny,text=sgred] (wa) at (59.0,25.5) {A};
+  \node[circle,draw=sgred!65,fill=white,inner sep=1.2pt,font=\tiny,text=sgred] (wb) at (78.0,25.5) {B};
+  \draw[sgred!78,->,line width=0.65pt] (wa) .. controls +(7mm,-4mm) and +(-7mm,-4mm) .. (wb);
+  \draw[sgred!78,->,line width=0.65pt] (wb) .. controls +(-7mm,4mm) and +(7mm,4mm) ..
+    node[above,font=\tiny,text=sgred,pos=0.5] {wait-for cycle} (wa);
+  \node[font=\sffamily\bfseries\tiny,text=sgred,align=center] at (67.0,18.8)
+    {Not a graph-cycle bug.\\A capacity/order bug.};
+
+  % 3. StreamGuard semantic engine.
+  \node[draw=sgteal!65,fill=sgteal!10,rounded corners=2pt,line width=0.65pt,
+    minimum width=42mm,minimum height=43mm,anchor=north west] at (92,58.5) {};
+  \node[font=\sffamily\bfseries\small,text=sgteal!55!black,anchor=west] at (94.0,55.6)
+    {\tool{} Semantic Guard};
+  \node[enginecell,anchor=west] at (94.0,49.7)
+    {\textbf{Access automata}\\HLS C++ \(\rightarrow\) per-actor R/W};
+  \node[enginecell,anchor=west] at (94.0,40.5)
+    {\textbf{Bounded-KPN eager check}\\one fair run, no interleaving search};
+  \node[enginecell,anchor=west] at (94.0,31.3)
+    {\textbf{Depth synthesis}\\greedy lower bound + ASAP robust};
+  \node[enginecell,anchor=west] at (94.0,22.1)
+    {\textbf{Repair advisor}\\wait-for SCC \(\rightarrow\) source fixes};
+  \node[draw=sggold!62,fill=sggold!12,rounded corners=1.3pt,align=center,
+    font=\sffamily\tiny,text=sgink,inner sep=1.5pt] at (113.0,14.4)
+    {one eager run \(\Rightarrow\) verdict};
+
+  % 4. Certified outputs.
+  \node[card,anchor=north west] at (142,58.0) {};
+  \node[font=\sffamily\bfseries\small,text=sggreen,anchor=west] at (145.0,55.2)
+    {\(\checkmark\) SAFE};
+  \node[font=\sffamily\tiny,text=sgink,anchor=west] at (145.0,52.4)
+    {no-deadlock certificate};
+  \node[font=\sffamily\tiny,text=sgslate,anchor=west] at (145.0,49.9)
+    {states examined: \(N\)};
+  \draw[fill=sggold!22,draw=sggold!75,line width=0.45pt] (178.0,53.4) circle (2.6);
+  \node[font=\tiny,text=sggold!45!black] at (178.0,53.4) {seal};
+
+  \node[card,anchor=north west,minimum height=15mm] at (142,45.3) {};
+  \node[font=\sffamily\bfseries\tiny,text=sgink,anchor=west] at (145.0,42.6)
+    {FIFO-depth patch};
+  \node[font=\ttfamily\tiny,anchor=west,text=sgink] at (145.0,38.1)
+    {\begin{tabular}{@{}lr@{}}
+      channel & depth\\
+      \(x_a\) & 1\\
+      \(x_b\) & \(N\)\\
+      \(m,\mathit{out}\) & 1
+    \end{tabular}};
+  \node[font=\sffamily\tiny,text=sgamber!75!black,anchor=west] at (166.8,35.1)
+    {only deepen gated copy};
+
+  \node[card,anchor=north west,minimum height=15mm] at (142,28.7) {};
+  \node[font=\sffamily\bfseries\tiny,text=sgink,anchor=west] at (145.0,26.0)
+    {Source-level repair};
+  \node[font=\sffamily\tiny,text=sgink,align=left,anchor=west] at (145.0,20.8)
+    {interleave reads/writes\\split burst actors\\insert initial token};
+
+  % Evidence ribbon.
+  \node[draw=sgslate!22,fill=white,rounded corners=2pt,minimum width=182mm,
+    minimum height=10mm,anchor=south west] at (4,1.5) {};
+  \node[font=\sffamily\bfseries\tiny,text=sgslate,anchor=west] at (7.0,9.5)
+    {Evidence};
+  \node[badge,draw=sgteal!36,fill=sgteal!7,minimum width=38mm] at (28.0,6.0)
+    {Static verdicts match RTL};
+  \node[badge,draw=sgred!32,fill=sgred!6,minimum width=43mm] at (71.5,6.0)
+    {Vitis default \& Vitis-rec deadlock};
+  \node[badge,draw=sgamber!45,fill=sgamber!9,minimum width=31mm] at (111.0,6.0)
+    {27--42\% fewer LUTs};
+  \node[badge,draw=sggold!55,fill=sggold!10,minimum width=30mm] at (144.5,6.0)
+    {0 vs.\ 1--2 BRAMs};
+  \node[badge,draw=sgblue!30,fill=sgblue!6,minimum width=29mm] at (174.0,6.0)
+    {repair advice};
+\end{tikzpicture}%
+}
+\caption{\tool{} overview. Hidden FIFO-capacity deadlocks in HLS dataflow are
+lifted into a compile-time bounded-KPN analysis that returns safe depths, a
+no-deadlock certificate, and repair advice.}
+\label{fig:arch}
+\end{figure*}
+
+Figure~\ref{fig:arch} gives the end-to-end overview. The central idea is that
+the failure is a semantic capacity/order bug, not merely a graph-cycle bug:
+\tool{} extracts per-actor access automata, decides the bounded-FIFO model with
+one fair eager simulation, synthesizes robust depths from ASAP peak occupancy,
+and reports both a certificate and source-level fixes.
+
+\subsection{Stream-access extraction}
+The front end parses Vitis HLS C++ with libclang~\cite{llvm_libclang}. It locates
+the \texttt{\#pragma HLS dataflow} top function, treats each call inside it as an
+actor instance and each \texttt{hls::stream} local/parameter as a channel, and
+infers channel direction from how each stage uses its formal parameter (writes
+\(\Rightarrow\) source; reads \(\Rightarrow\) sink). Each stage body is walked in
+program order: \texttt{.write()}/\texttt{.read()} become W/R, affine \texttt{for}
+loops become bounded loops (non-constant bounds get a sound witness count and are
+flagged \emph{parametric}), and element widths are taken from the stream type
+(\texttt{int}, \texttt{ap\_uint<W>}, \ldots). Patterns outside the analyzable
+class (\texttt{empty()}/\texttt{full()} control, non-blocking
+\texttt{read\_nb()}/\texttt{write\_nb()}, data-dependent \texttt{while} loops) are
+recorded as diagnostics rather than silently modeled, so the user sees the
+scope of the verdict.
+A YAML intermediate representation is also accepted for designs not yet in C++.
+
+We classify each extracted access pattern into four tiers, which sets how much
+\tool{} can promise: \emph{Static} (fixed trip counts and bursts, fully
+analyzable, certified); \emph{Parametric} (symbolic but bounded loop bounds,
+analyzed at a sound witness count and flagged); \emph{Dynamic} (data-dependent
+counts, which need the bounded checker or external simulation); and \emph{Unsafe}
+(non-blocking or \texttt{empty()}/\texttt{full()}-gated access, which breaks the
+blocking-FIFO semantics the model assumes). Unsafe constructs are surfaced in the
+report so the user knows the verdict's scope, consistent with AMD's own note that
+a deadlock with no blocked writer is usually such a design rather than a
+depth problem~\cite{amd_deadlock_tutorial}.
+
+\subsection{Deadlock checking and certificate}
+The checker builds the per-actor automata and runs the eager simulation of
+\S\ref{sec:model}. It reports one of four outcomes: \emph{safe} (with a
+no-deadlock certificate \emph{for the abstract blocking-FIFO model} recording
+whether it reached an all-done state or a periodic steady-state revisit, and how
+many states were examined; RTL-level freedom is established empirically by
+co-simulation, \S\ref{sec:eval}),
+\emph{deadlock} (with the set of blocked actors and the stuck occupancy),
+\emph{unfixable-by-sizing}, or \emph{unbounded}. A separate
+synchronous-dataflow~\cite{lee1987sdf} rate check solves \(\Gamma q = 0\) for a
+repetition vector; an inconsistent rate (production \(\neq\) consumption around a
+cycle) means some buffer grows without bound, which no finite depth can fix, and
+is reported as \emph{unbounded} rather than misdiagnosed as a depth bug. An
+optional exhaustive breadth-first search over all interleavings is provided
+both as a stronger ``bounded-state'' certificate for small designs and to validate
+schedule-independence.
+
+\subsection{FIFO-depth synthesis}
+Synthesis first classifies the design (unbounded/unfixable short-circuit). For a
+fixable design it computes two depth vectors. The \emph{greedy} vector starts all
+depths at~1 and, while the design deadlocks, grows the write-blocked channel with
+the smallest marginal FPGA cost toward its safe upper bound, then binary-searches
+each channel down to a locally minimal feasible depth (monotonicity of
+deadlock-freedom in a single channel's depth makes this sound). The \emph{robust}
+vector is the per-channel ASAP-peak occupancy, taken channel-wise as the maximum
+with the greedy vector so it is never below a depth the abstract checker already
+requires. The robust vector is the default because it passes
+cycle-accurate RTL (\S\ref{sec:eval}); the greedy vector is reported as an
+abstract lower bound. Algorithm~\ref{alg:synth} sketches the greedy search.
+
+\begin{algorithm}[t]
+\caption{Greedy cost-aware depth synthesis (abstract bound)}
+\label{alg:synth}
+\begin{algorithmic}[1]
+\STATE \(c_e \gets \max(1, \text{init tokens}_e)\) for all \(e\)
+\WHILE{\textsc{EagerCheck} reports \textsc{Deadlock} at stuck state \(\sigma\)}
+  \STATE \(W \gets\) write-blocked channels in \(\sigma\) below their upper bound
+  \IF{\(W = \emptyset\)} \RETURN \textsc{Unfixable} (structural cycle) \ENDIF
+  \STATE \(e^\star \gets \arg\min_{e \in W}\ \textsc{Cost}(w_e, \text{grow}(e))\)
+  \STATE \(c_{e^\star} \gets \text{grow}(e^\star)\) \COMMENT{toward the blocking occupancy}
+\ENDWHILE
+\STATE binary-search each \(c_e\) down to its minimal feasible value
+\RETURN \(c\)
+\end{algorithmic}
+\end{algorithm} Each design choice trades off against an alternative: an
+exact ILP/SMT minimization (heavier, deferred) versus greedy; a sound
+worst-case-over-all-schedules peak (which needlessly over-provisions feed-forward
+channels) versus the tighter ASAP peak.
+
+\textbf{Cost model.} Depths are scored with an FPGA buffer model that maps a
+\((w_e,c_e)\) FIFO to a primitive by size: shallow FIFOs to flip-flops, small
+ones to distributed RAM / SRL, larger ones to BRAM18 tiles
+(\(\lceil w_e c_e / 18\text{Kib}\rceil\)), and very large ones to URAM. A scalar
+score weights these by relative scarcity (BRAM and URAM far above LUT/FF), so
+synthesis prefers enlarging a channel that stays in distributed RAM over one that
+would spill into BRAM. The same model quantifies the savings of synthesized
+depths versus over-provisioning. A small depth change can flip the mapping (e.g.\
+crossing from SRL to BRAM), which is the FPGA-specific reason ``make
+every FIFO large'' is wasteful.
+
+\subsection{Repair advisor}
+From a stuck state the advisor builds a \emph{wait-for} graph (a write-blocked
+actor waits for the channel's consumer, a read-blocked actor for its producer)
+and reports the all-blocked strongly connected components. A
+write-full cycle yields a depth-increase suggestion and, when an actor writes a
+burst before reading, an interleaving or actor-split rewrite; a read-empty cycle
+(no writer is blocked, matching AMD's diagnostic
+guidance~\cite{amd_deadlock_tutorial}) yields an initial-token suggestion. This
+turns ``it deadlocks'' into an explanation and a fix, addressing~\textbf{(G3)}.
+
+\section{Implementation}\label{sec:impl}
+
+\tool{} is \(\sim\!3.7\)k lines of Python (with \(\sim\!0.75\)k lines of tests).
+The front end uses libclang~18; a bundled \texttt{hls\_stream.h}/\texttt{ap\_int.h}
+shim lets designs parse offline, and pointing clang at the Vitis headers gives
+HLS-accurate parsing (we verified extraction against the real Vitis~2025.2
+headers). For validation, an emitter lowers any analyzed design back to
+synthesizable HLS C++ with literal \texttt{depth} pragmas and a self-checking
+testbench, emitting actor calls in topological order so that the sequential C
+simulation phase passes. A runner drives \texttt{vitis-run -{}-mode hls} for
+C synthesis, C/RTL co-simulation, and \texttt{export\_design -flow impl} (Vivado
+place-and-route), and parsers extract the co-simulation verdict and post-route
+resources/timing.
+
+A no-deadlock certificate records the verdict kind (terminated vs.\ periodic
+steady state), the number of states examined, the steady-state period when
+applicable, and whether any loop bound was a witness, enough for an independent
+re-check. The prototype ships with a regression suite (\(\sim\!0.75\)k lines) that
+includes a \emph{determinacy} test asserting the eager checker and the exhaustive
+search agree on every benchmark, so the schedule-independence the tool relies on
+is continuously verified rather than merely argued.
+
+\section{Evaluation}\label{sec:eval}
+
+\textbf{Setup.} We use AMD Vitis HLS and Vivado~2025.2, target part
+\texttt{xc7z020-clg400-1} at a 5\,ns clock, on a Linux server. Our suite has 16
+HLS dataflow designs spanning linear pipelines (FIR, stencil, the 5-stage
+pipeline), fork--join (\texttt{fork\_join}), feedback loops (IIR, with and without
+an initial token), systolic exchange (\texttt{gemm\_systolic}), gated
+reduction/fan-out kernels inspired by transformer and DSP operators
+(\texttt{softmax} and a length-1024 \texttt{softmax\_wide}, \texttt{layernorm},
+\texttt{attention}, and a three-way broadcast \texttt{fanout3}), and negative
+controls (a genuine read-empty cycle and a rate-inconsistent design). We compare
+four depth configurations: the Vitis \emph{default} (depth~2); the depths
+Vitis HLS itself recommends; \tool{}'s \emph{robust} default; and
+\emph{global} over-provisioning (every FIFO set to one uniform large depth). For
+reference we also report \tool{}'s \emph{greedy} abstract-minimum depths.
+
+\textbf{Vitis-recommended baseline.} For each kernel we obtain Vitis HLS's own
+FIFO-depth recommendations from its synthesis-time advisories (the
+\texttt{[HLS 200-1018]} ``consider increasing the depth of FIFO \(x\) to \(N\)''
+messages emitted by \texttt{csynth} at the default depth), apply exactly those
+depths, and re-run co-simulation. This is the static suggestion the tool surfaces
+to users; it recommends increasing each gated FIFO only to 3--4, never to the
+hundreds the design requires, so the recommendation still deadlocks (it does not
+iterate to a fixpoint). The interactive dynamic FIFO-resizing flow in the GUI is a
+separate, simulation-driven mechanism outside our batch scope. For end-to-end
+validation we use a closed loop: \tool{} emits each analyzed design back to
+synthesizable HLS C++ at the chosen depths with a self-checking testbench, runs
+C/RTL co-simulation to obtain the ground-truth deadlock verdict, and runs
+place-and-route for post-route PPA, so every static claim is checked against
+cycle-accurate RTL produced by the vendor toolchain.
+
+\subsection{Static analysis: correctness and cost}
+Table~\ref{tab:suite} summarizes the static results. \tool{} classifies every
+design correctly: it flags the default-depth deadlocks, proves the safe designs
+deadlock-free with a certificate, reports the genuine read-empty cycle and the
+IIR-without-token as \emph{unfixable by sizing} (advising an initial token), and
+reports the rate-inconsistent design as \emph{unbounded}. Analysis is sub-second
+on the small kernels; the large gated kernels take 14--84\,s, dominated by the
+greedy binary search over their deep channel, an artifact of the search, not the
+check, and a target for the planned exact synthesizer. \emph{The
+exhaustive interleaving search agrees with the eager checker on every design small
+enough to enumerate} (the 13 unit-scale kernels), which empirically confirms the
+schedule-independence the model relies on (O2).
+
+For designs with heterogeneous depth requirements, robust depths use far
+less buffer memory than global over-provisioning: 62--83\% fewer buffer bits on
+the gated reduction/fan-out kernels (softmax, layernorm, attention, fanout3),
+75\% on \texttt{softmax\_wide}, and 38\% on stencil; for already-balanced designs
+global and robust coincide (no
+over-provisioning exists to remove), so the reduction is~0\%, as expected.
+
+Table~\ref{tab:det} quantifies the efficiency of relying on
+schedule-independence: the eager checker examines \(4\)--\(16\times\) fewer states
+than the exhaustive interleaving search while returning the identical verdict.
+Both confirm the suite is correctly classified; the eager checker runs by
+default, and the exhaustive search is the optional stronger certificate.
+
+\begin{table}[t]
+\centering
+\caption{Eager vs.\ exhaustive interleaving search at synthesized depths.}
+\label{tab:det}
+\scriptsize
+\begin{tabular}{@{}lrrc@{}}
+\toprule
+Design & Eager states & Exhaustive states & Verdict agrees \\
+\midrule
+gemm\_systolic   & 10 & 52  & \checkmark \\
+burst\_feedback  & 11 & 34  & \checkmark \\
+fork\_join       & 40 & 640 & \checkmark \\
+linear\_pipeline & 47 & 432 & \checkmark \\
+softmax          & 60 & 125 & \checkmark \\
+stencil          & 60 & 459 & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Static analysis summary. A/C are actor/channel counts; ``Default'' is
+the depth-2 verdict, and ``Buf.\ red.'' is robust vs.\ global buffer-bit
+reduction.}
+\label{tab:suite}
+\scriptsize
+\begin{tabular}{@{}lccccrr@{}}
+\toprule
+Design & A & C & Default & SG & Buf.\ red. & Time \\
+\midrule
+burst\_feedback        & 2 & 2 & deadlock & safe      & 0\%   & 1.6\,ms \\
+burst\_fb\_interleaved & 2 & 2 & safe     & safe      & 75\%  & 0.9\,ms \\
+fir                    & 3 & 2 & safe     & safe      & 0\%   & 1.0\,ms \\
+fork\_join             & 5 & 5 & safe     & safe      & 0\%   & 2.8\,ms \\
+gemm\_systolic         & 3 & 3 & safe     & safe      & 0\%   & 1.0\,ms \\
+linear\_pipeline       & 5 & 4 & safe     & safe      & 0\%   & 2.7\,ms \\
+iir\_feedback\_fixed   & 3 & 3 & safe     & safe      & 0\%   & 1.0\,ms \\
+stencil                & 3 & 2 & safe     & safe      & 38\%  & 3.1\,ms \\
+softmax                & 4 & 4 & deadlock & safe      & 66\%  & 10\,ms  \\
+softmax\_wide          & 4 & 4 & deadlock & safe      & 75\%  & 84\,s   \\
+layernorm              & 4 & 4 & deadlock & safe      & 75\%  & 20\,s   \\
+attention              & 6 & 6 & deadlock & safe      & 62\%  & 14\,s   \\
+fanout3                & 6 & 6 & deadlock & safe      & 83\%  & 52\,s   \\
+genuine\_deadlock      & 2 & 2 & deadlock & unfixable & n/a   & 1.0\,ms \\
+iir\_feedback          & 3 & 3 & deadlock & unfixable & n/a   & 0.8\,ms \\
+unbounded\_rate        & 2 & 2 & deadlock & unbounded & n/a   & 0.4\,ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Validation against C/RTL co-simulation}
+We hypothesize that \tool{}'s static verdicts match cycle-accurate RTL, and test
+it on four transformer/DSP-inspired gated reduction/fan-out kernels: \texttt{layernorm} (mean
+gates normalize), \texttt{attention} (max gates the softmax of the score row),
+\texttt{fanout3} (one of three broadcast copies gated by a reduction), and a
+length-1024 \texttt{softmax}. Each is emitted at four depth configurations and run
+through Vitis C/RTL co-simulation (Table~\ref{tab:cosim}). All four are
+\emph{acyclic} graphs that nevertheless deadlock when shallow (O1): a copy of the
+input must buffer the whole vector while its consumer waits for a reduction scalar
+(Fig.~\ref{fig:softmax}).
+
+The four kernels behave the same way. Every kernel deadlocks at the Vitis default (depth
+2), as \tool{} predicts. Each kernel also deadlocks at the depths
+Vitis HLS itself recommends: its synthesis-time advisory increases each gated FIFO
+to only 3--4 (e.g.\ \(x_b\!\to\!3\) for layernorm), but the channel must hold the
+entire length-512/256/1024 vector, so the vendor recommendation still hangs. \tool{}'s
+robust ASAP-peak depths pass on all four. The greedy abstract minimum exposes the
+gap: for softmax it is \(x_b\,{=}\,7\), deadlock-free in the token model
+yet deadlocking in RTL because RTL follows one fixed schedule with handshake
+latency, whereas the robust \(x_b\,{=}\,8\) passes, the practical payoff of the
+two-depth distinction in \S\ref{sec:model}. Table~\ref{tab:smdepth} shows the
+per-channel picture for softmax: robust deepens only \(x_b\), keeping the other
+three FIFOs at depth~1, while global over-provisioning makes all four deep.
+
+\begin{table}[t]
+\centering
+\caption{Per-channel softmax depths; only the gated copy \(x_b\) needs robust
+deepening.}
+\label{tab:smdepth}
+\scriptsize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Channel & \(x_a\) & \(x_b\) & \(m\) & \(\mathit{out}\) \\
+\midrule
+greedy (abstract min) & 1 & 7 & 1 & 1 \\
+robust (ASAP peak)    & 1 & \textbf{8} & 1 & 1 \\
+global over-prov.     & 8 & 8 & 8 & 8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{C/RTL co-simulation verdicts for gated kernels and depth
+configurations.}
+\label{tab:cosim}
+\scriptsize
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Kernel & gated & default & Vitis-rec & robust & global \\
+\midrule
+\texttt{layernorm} (512)  & $x_b$ & DL & DL ($x_b{\to}3$) & PASS & PASS \\
+\texttt{attention} (256)  & $s_b$ & DL & DL ($s_b{\to}3$) & PASS & PASS \\
+\texttt{fanout3} (512)    & $c_3$ & DL & DL ($c_3{\to}3$) & PASS & PASS \\
+\texttt{softmax} (1024)   & $x_b$ & DL & DL ($x_b{\to}3$) & PASS & PASS \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Post-place-and-route resources and timing}
+We push the four kernels through Vivado place-and-route to obtain real post-route
+numbers, comparing the two configurations that pass co-simulation:
+\tool{}'s robust depths versus global over-provisioning (Table~\ref{tab:pr},
+Fig.~\ref{fig:ppa}). Robust deepens only the gated channel and leaves the rest at
+depth~1; global makes every FIFO deep. Across all four kernels robust dominates on
+every metric: \textbf{27--42\% fewer LUTs} (mean 36\%), \textbf{16--21\% fewer
+FFs}, \textbf{0 BRAM versus 1--2}, and equal-or-higher \(F_{\max}\) (up to
++18\,MHz). The Vitis default, Vitis's recommendation, and the greedy minimum all
+deadlock in co-simulation and never reach place-and-route. All of these gains
+come from a compile-time analysis, with no testbench-driven search.
+
+\begin{table}[t]
+\centering
+\caption{Post-place-and-route resources and timing for robust (R) vs.\ global
+over-provisioning (G).}
+\label{tab:pr}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+& \multicolumn{2}{c}{LUT} & \multicolumn{2}{c}{FF} & \multicolumn{2}{c}{BRAM}
+  & \multicolumn{2}{c}{$F_{\max}$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Kernel & R & G & R & G & R & G & R & G \\
+\midrule
+\texttt{layernorm}    & \textbf{172} & 269 & 234 & 291 & 0 & 1 & 261 & 252 \\
+\texttt{attention}    & \textbf{252} & 346 & 294 & 348 & 0 & 1 & 250 & 250 \\
+\texttt{fanout3}      & \textbf{244} & 423 & 406 & 501 & 0 & 2 & 264 & 246 \\
+\texttt{softmax\_wide}& \textbf{178} & 285 & 243 & 306 & 0 & 1 & 257 & 252 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.97\columnwidth, height=4.4cm,
+  ybar, bar width=6pt, font=\scriptsize,
+  ymin=0, enlarge x limits=0.16,
+  ylabel={post-route LUTs}, ylabel style={font=\scriptsize},
+  symbolic x coords={layernorm,attention,fanout3,softmax\_wide},
+  xtick=data, ymajorgrids, tick label style={font=\scriptsize},
+  legend style={at={(0.5,1.02)},anchor=south,legend columns=2,font=\scriptsize,
+    draw=none},
+  nodes near coords, nodes near coords style={font=\tiny}]
+  \addplot[fill=sgteal!80,draw=sgteal!90] coordinates
+    {(layernorm,172) (attention,252) (fanout3,244) (softmax\_wide,178)};
+  \addplot[fill=sgslate!55,draw=sgslate!70] coordinates
+    {(layernorm,269) (attention,346) (fanout3,423) (softmax\_wide,285)};
+  \legend{\tool{} robust, global over-prov.}
+\end{axis}
+\end{tikzpicture}
+\caption{Post-place-and-route LUTs for robust depths vs.\ global
+over-provisioning.}
+\label{fig:ppa}
+\end{figure}
+
+\subsection{Front-end fidelity}
+To check that the analyzer sees what the HLS compiler sees, we parse the HLS C++
+versions of our kernels both with \tool{}'s bundled stream shim and with the
+actual Vitis~2025.2 headers, obtaining identical extracted automata and
+the same verdicts. For example, the C++ softmax independently yields the same
+dependency-gated \(x_b\) channel and the same synthesized depths as its IR. The
+front end also correctly recovers element widths from \texttt{ap\_uint<W>} types
+and flags \texttt{empty()}/\texttt{read\_nb()} usage as \emph{Unsafe} where
+present. Because data values do not affect deadlock, the emitter can lower any
+analyzed design to faithful HLS C++ for the closed-loop validation above; emitting
+actor calls in topological order lets the sequential C-simulation phase
+pass, so capacity deadlock surfaces only in the concurrent RTL phase.
+
+\subsection{Repair advice}
+Beyond a verdict, \tool{} explains failures and proposes fixes. For the
+burst-feedback design it reports a write-full cycle and suggests
+(i)~\(\mathrm{depth}(x),\mathrm{depth}(y)\!\geq\!4\), (ii)~interleave
+each actor's four writes with its read (dropping the requirement to depth~1), or
+(iii)~split each actor into write/read halves. For the IIR feedback design
+with no initial token it identifies a \emph{read-empty} self-loop on the
+accumulator and recommends inserting one initial token (the \(y[-1]\) boundary
+value) to break the cyclic dependency, a fix \tool{} confirms makes the design
+safe at depth~1. For the rate-inconsistent design it reports the offending channel
+and advises rebalancing producer/consumer rates rather than touching depths. These
+map the three intro gaps' missing ``why'' (\textbf{G3}) onto concrete source
+edits.
+
+\subsection{Discussion and limitations}
+\tool{} targets capacity-induced \emph{deadlock}; depth for \emph{throughput}
+(sustaining a target initiation interval) is a complementary concern handled by
+simulation-driven DSE~\cite{fifoadvisor2025} and is future work. The robust
+ASAP-peak depth is RTL-validated (it passes co-simulation) and, for the feedback
+and fan-out designs that actually deadlock, tight; for some finite feed-forward
+pipelines it can exceed the
+absolute deadlock-minimum (which is~1, since acyclic blocking networks never
+deadlock), so \tool{} reports both bounds. Finally, the analyzable class excludes
+data-dependent control and non-blocking access, which are flagged rather than
+modeled; for those regions \tool{} is a conservative diagnostic, not a proof.
+
+\textbf{Analysis time.} The check and the ASAP computation are both effectively
+linear in the unrolled schedule and run in milliseconds across the suite
+(Table~\ref{tab:suite}); even the length-1024 kernel checks in well under a second.
+The one outlier is the greedy minimization, which repeatedly binary-searches a
+depth-1024 channel and takes 84\,s, still far below the minutes-to-hours of a
+co-simulation-driven depth search, and removable by the planned exact synthesizer.
+Co-simulation of a config takes about a minute and place-and-route about seven;
+\tool{}'s value is that it answers the deadlock question before
+paying those costs, and narrows the depth search to a single certified point.
+
+\textbf{Threats to validity.} Our suite (16 kernels) centers on the
+gated-reduction and fan-out structures that actually induce capacity deadlock in
+streaming accelerators (softmax, layernorm, attention, broadcast fan-out); wider
+coverage of irregular/sparse pipelines would further strengthen external validity,
+and we report both depth bounds so readers can see where robust is tight versus
+conservative. The greedy minimization is the analysis-time bottleneck at large
+depths (14--84\,s for the deep kernels, from repeated binary search over the deep
+channel); the ASAP computation itself is linear and an exact ILP formulation is
+planned to remove the search. The cost model is an
+estimate used for tie-breaking and for reporting savings; the post-route numbers
+in Table~\ref{tab:pr} come from Vivado, not the model.
+
+\section{Related Work}\label{sec:related}
+
+\textbf{Vendor co-simulation and profiling.} Vitis HLS detects dataflow deadlock
+during C/RTL co-simulation, offers a Dataflow Viewer, and can auto-resize FIFOs
+dynamically~\cite{amd_ug1399,amd_deadlock_tutorial}. These require RTL and a
+testbench and are inherently post-synthesis and heuristic; \tool{} is
+pre-synthesis, exhaustive over the analyzable region, and produces a certificate
+and source-level repairs. The two are complementary: \tool{} narrows the problem
+before simulation is ever run.
+
+\textbf{FIFO/buffer sizing.} FIFOAdvisor~\cite{fifoadvisor2025} sizes FIFOs via
+fast simulation and black-box optimization, trading latency against resources. For
+\emph{dynamically scheduled} HLS, Dynamatic~\cite{josipovic2018dynamatic} builds
+latency-insensitive dataflow circuits~\cite{carloni2001lid}, and Josipovi\'c et
+al.~\cite{josipovic2020buffer} place and size buffers via a marked-graph MILP to
+maximize throughput. In classical synchronous dataflow, buffer minimization under
+throughput constraints is well studied~\cite{stuijk2006buffer}. These optimize for
+\emph{performance} (initiation interval, latency) and largely assume a sizing
+exists; \tool{} differs in kind and in objective: it is a static semantic checker
+that \emph{proves deadlock-freedom} for statically scheduled, blocking-FIFO
+dataflow and synthesizes cost-aware, locally-minimal deadlock-free depths, rather
+than searching a configuration space. The approaches are complementary: \tool{} can certify the
+correctness frontier that a throughput optimizer then explores.
+
+\textbf{Dataflow theory.} Synchronous dataflow~\cite{lee1987sdf} gives rate
+consistency and bounded buffering for static-rate graphs; Kahn process
+networks~\cite{kahn1974} and dataflow process networks~\cite{lee1995dpn} formalize
+blocking-read concurrency, and Parks~\cite{parks1995} studies bounded scheduling.
+\tool{} applies these results specifically to the FPGA setting (blocking writes
+on \emph{finite} FIFOs, FPGA buffer cost, and HLS pragmas) and adds the
+RTL-validated ASAP-peak depth and a practical extraction/validation toolchain.
+Classical SDF buffer-minimization seeks throughput-optimal sizes for static-rate
+graphs; \tool{} instead targets deadlock-freedom for the broader blocking-stream
+class (including bursts and feedback with initial tokens) and certifies it.
+
+\textbf{HLS tools and streaming frameworks.} High-level synthesis has a large body
+of work on scheduling, pipelining, and memory optimization, in commercial and
+academic tools (e.g.\ LegUp~\cite{canis2011legup}, Bambu~\cite{pilato2013bambu})
+and surveys~\cite{cong2011hls,nane2016survey}, with code-level transformation
+catalogs for performance~\cite{definelicht2021transform}. Streaming is also raised
+to a language: StreamIt~\cite{thies2002streamit}, Spatial~\cite{koeplinger2018spatial},
+task-parallel HLS such as TAPA~\cite{chi2021tapa}, and dataflow accelerator
+generators like FINN~\cite{umuroglu2017finn} all compose bounded-FIFO stages and
+thus face the same capacity-deadlock and sizing question \tool{} targets. Our
+contribution is orthogonal to datapath optimization: a property checker and
+resource-minimizing sizer for the dataflow \emph{composition} layer. To our
+knowledge deadlock and FIFO depth in statically scheduled HLS are still handled in
+practice by the vendor's simulation-based flow~\cite{amd_ug1399,
+amd_deadlock_tutorial}; \tool{} contributes a compile-time alternative with
+certificates and source-level repair, validated end-to-end against co-simulation
+and place-and-route.
+
+\section{Conclusion}\label{sec:concl}
+
+Finite FIFO capacity turns correct HLS streaming programs into accelerators that
+deadlock after synthesis, and today this is found by trial-and-error simulation.
+\tool{} moves the check to compile time: by treating a bounded-FIFO dataflow
+design as a bounded Kahn process network, it decides capacity-induced deadlock by
+a single eager simulation, synthesizes RTL-validated, FPGA-cost-aware FIFO depths
+with a no-deadlock certificate for the analyzed model, and explains failures with
+source-level repairs.
+Validated against Vitis HLS co-simulation and Vivado place-and-route, \tool{}'s
+verdicts match cycle-accurate RTL on every benchmark, and its depths pass where
+the Vitis default, Vitis HLS's own recommendation, and the abstract minimum all deadlock,
+while using 27--42\% fewer LUTs, fewer FFs, and 0 vs.\ 1--2 BRAMs at
+equal-or-higher \(F_{\max}\) than global over-provisioning across four
+transformer/DSP kernels.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

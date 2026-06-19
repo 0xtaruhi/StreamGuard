@@ -1,0 +1,35 @@
+# Softmax over a vector of 8 (finite). The input is duplicated to two paths: a
+# max-reduction and an exp/normalize. exp must wait for the max, so the copy on
+# the 'xb' path must be buffered until the reduction finishes. The dependency is
+# acyclic, so no deadlock; this benchmark stresses multi-stage fan-out and the
+# distinction between deadlock-required depth (1) and throughput-required depth.
+name: softmax
+actors:
+  load:
+    kind: finite
+    body:
+      - loop: 8
+        body: [{write: xa}, {write: xb}]
+  maxr:
+    kind: finite
+    body:
+      - loop: 8
+        body: [{read: xa}]
+      - compute: 2
+      - write: m
+  expnorm:
+    kind: finite
+    body:
+      - read: m
+      - loop: 8
+        body: [{read: xb}, {compute: 2}, {write: out}]
+  sink:
+    kind: finite
+    body:
+      - loop: 8
+        body: [{read: out}]
+channels:
+  xa:  {src: load,    dst: maxr,    width: 32}
+  xb:  {src: load,    dst: expnorm, width: 32}
+  m:   {src: maxr,    dst: expnorm, width: 32}
+  out: {src: expnorm, dst: sink,    width: 32}

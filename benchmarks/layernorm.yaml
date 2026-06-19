@@ -1,0 +1,35 @@
+# LayerNorm over a length-512 vector (transformer building block). The input is
+# duplicated: one copy feeds a mean reduction producing the scalar 'mu'; the
+# normalize stage must read 'mu' BEFORE it can consume its copy 'xb', so 'xb'
+# buffers the whole vector. Acyclic graph, gated consumer -> robust deepens only
+# xb; global over-provisioning deepens all four FIFOs.
+name: layernorm
+actors:
+  load:
+    kind: finite
+    body:
+      - loop: 512
+        body: [{write: xa}, {write: xb}]
+  meanr:
+    kind: finite
+    body:
+      - loop: 512
+        body: [{read: xa}]
+      - compute: 2
+      - write: mu
+  norm:
+    kind: finite
+    body:
+      - read: mu
+      - loop: 512
+        body: [{read: xb}, {compute: 2}, {write: out}]
+  sink:
+    kind: finite
+    body:
+      - loop: 512
+        body: [{read: out}]
+channels:
+  xa:  {src: load,  dst: meanr, width: 32}
+  xb:  {src: load,  dst: norm,  width: 32}
+  mu:  {src: meanr, dst: norm,  width: 32}
+  out: {src: norm,  dst: sink,  width: 32}

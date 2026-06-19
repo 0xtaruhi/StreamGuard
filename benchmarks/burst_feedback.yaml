@@ -1,0 +1,19 @@
+# Section-3 motivating example: two finite stages, each bursts 4 writes before a
+# read, with cross feedback. Deadlocks at depth < 4; minimal safe depth is 4.
+name: burst_feedback
+actors:
+  A:
+    kind: finite
+    body:
+      - write: x
+        count: 4
+      - read: y
+  B:
+    kind: finite
+    body:
+      - write: y
+        count: 4
+      - read: x
+channels:
+  x: {src: A, dst: B, width: 32}
+  y: {src: B, dst: A, width: 32}

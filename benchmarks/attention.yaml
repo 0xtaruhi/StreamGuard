@@ -1,0 +1,47 @@
+# Scaled-dot-product attention slice over N=256 keys: a stream of scores is
+# softmax-normalized (max-reduction gates the exp pass) and then weighted with the
+# value vector V. The 'sb' copy of the scores must buffer the whole row until the
+# max scalar 'm' arrives -- the same gated-consumer pattern that arises in real
+# attention/softmax blocks. Acyclic; robust deepens only 'sb'.
+name: attention
+actors:
+  load:
+    kind: finite
+    body:
+      - loop: 256
+        body: [{write: sa}, {write: sb}]
+  maxr:
+    kind: finite
+    body:
+      - loop: 256
+        body: [{read: sa}]
+      - compute: 2
+      - write: m
+  expnorm:
+    kind: finite
+    body:
+      - read: m
+      - loop: 256
+        body: [{read: sb}, {compute: 2}, {write: ex}]
+  vsrc:
+    kind: finite
+    body:
+      - loop: 256
+        body: [{write: v}]
+  vmul:
+    kind: finite
+    body:
+      - loop: 256
+        body: [{read: ex}, {read: v}, {compute: 2}, {write: out}]
+  sink:
+    kind: finite
+    body:
+      - loop: 256
+        body: [{read: out}]
+channels:
+  sa:  {src: load,    dst: maxr,    width: 32}
+  sb:  {src: load,    dst: expnorm, width: 32}
+  m:   {src: maxr,    dst: expnorm, width: 32}
+  ex:  {src: expnorm, dst: vmul,    width: 32}
+  v:   {src: vsrc,    dst: vmul,    width: 32}
+  out: {src: vmul,    dst: sink,    width: 32}

@@ -1,0 +1,21 @@
+# Rate-inconsistent design. Around the A<->B cycle the token rates cannot be
+# balanced: on 'x' the ratio is 1:1 but on 'y' it is 1:2, which forces the only
+# repetition solution to zero. Some buffer therefore grows without bound — no
+# finite FIFO depth can make this deadlock-free. StreamGuard reports UNBOUNDED
+# (a rate bug, not a depth bug) and advises rebalancing.
+name: unbounded_rate
+actors:
+  A:
+    kind: periodic
+    body:
+      - write: x
+      - read: y
+      - read: y      # consumes 2 y per firing
+  B:
+    kind: periodic
+    body:
+      - read: x
+      - write: y     # produces 1 y per firing
+channels:
+  x: {src: A, dst: B, width: 32}
+  y: {src: B, dst: A, width: 32}

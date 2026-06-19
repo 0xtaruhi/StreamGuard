@@ -1,0 +1,21 @@
+# The repaired version of burst_feedback: writes and reads are interleaved, so
+# the required FIFO depth drops to 1. Safe even with shallow FIFOs.
+name: burst_feedback_interleaved
+actors:
+  A:
+    kind: finite
+    body:
+      - loop: 4
+        body:
+          - write: x
+          - read: y
+  B:
+    kind: finite
+    body:
+      - loop: 4
+        body:
+          - write: y
+          - read: x
+channels:
+  x: {src: A, dst: B, width: 32}
+  y: {src: B, dst: A, width: 32}

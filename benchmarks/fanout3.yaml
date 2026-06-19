@@ -1,0 +1,47 @@
+# Three-way fan-out (length-512): a producer broadcasts to three consumers. Two
+# are consumed immediately; the third ('c3') is gated by a reduction over the
+# first copy, so only c3 must buffer the whole vector. This maximizes depth
+# heterogeneity: StreamGuard's robust mode deepens 1 of 7 FIFOs, while global
+# over-provisioning deepens all 7 -- a large buffer-resource gap.
+name: fanout3
+actors:
+  load:
+    kind: finite
+    body:
+      - loop: 512
+        body: [{write: c1}, {write: c2}, {write: c3}]
+  red:
+    kind: finite
+    body:
+      - loop: 512
+        body: [{read: c1}]
+      - compute: 2
+      - write: r
+  pass2:
+    kind: finite
+    body:
+      - loop: 512
+        body: [{read: c2}, {write: o2}]
+  gated:
+    kind: finite
+    body:
+      - read: r
+      - loop: 512
+        body: [{read: c3}, {compute: 1}, {write: o3}]
+  sink2:
+    kind: finite
+    body:
+      - loop: 512
+        body: [{read: o2}]
+  sink3:
+    kind: finite
+    body:
+      - loop: 512
+        body: [{read: o3}]
+channels:
+  c1: {src: load,  dst: red,   width: 32}
+  c2: {src: load,  dst: pass2, width: 32}
+  c3: {src: load,  dst: gated, width: 32}
+  r:  {src: red,   dst: gated, width: 32}
+  o2: {src: pass2, dst: sink2, width: 32}
+  o3: {src: gated, dst: sink3, width: 32}

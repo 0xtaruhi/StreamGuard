@@ -1,0 +1,85 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Virtual environments and local dependency installs
+.venv/
+venv/
+env/
+ENV/
+.conda/
+
+# Packaging and build outputs
+build/
+dist/
+*.egg-info/
+pip-wheel-metadata/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.secret
+*.token
+*.key
+
+# Tool and editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# StreamGuard generated outputs
+hls_work/
+results/
+*.json.out
+
+# Generated experiment JSON files. Keep paper/results.json as checked-in provenance.
+paper/results_*.json
+
+# Vitis/Vivado/HLS generated work products
+.Xil/
+*.jou
+*.str
+*.wdb
+*.vcd
+*.fst
+*.gtkw
+vivado*.log
+vitis*.log
+webtalk*.log
+
+# LaTeX generated files
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.dvi
+*.fdb_latexmk
+*.fls
+*.log
+*.nav
+*.out
+*.pdf
+*.run.xml
+*.snm
+*.synctex.gz
+*.toc
+*.vrb
+*.xdv
+_minted*/
+latex.out/
+rubber.cache
+*.rubbercache

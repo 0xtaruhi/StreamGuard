@@ -1,0 +1,19 @@
+# Repaired IIR: one initial token on the accumulator feedback edge supplies the
+# y[-1] = 0 boundary value, breaking the read-empty cycle. Deadlock-free at
+# depth 1.
+name: iir_feedback_fixed
+actors:
+  src:  {kind: periodic, body: [{write: x}]}
+  iir:
+    kind: periodic
+    body:
+      - read: x
+      - read: acc
+      - compute: 2
+      - write: out
+      - write: acc
+  sink: {kind: periodic, body: [{read: out}]}
+channels:
+  x:   {src: src, dst: iir,  width: 32}
+  acc: {src: iir, dst: iir,  width: 32, init_tokens: 1}   # y[-1] = 0
+  out: {src: iir, dst: sink, width: 32}

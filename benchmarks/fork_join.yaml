@@ -1,0 +1,16 @@
+# Fork-join with imbalanced branch latency: A fans out to two branches that
+# reconverge at D. Acyclic -> deadlock-free at depth 1; the latency imbalance is
+# a throughput concern, not a deadlock one.
+name: fork_join
+actors:
+  A: {kind: periodic, body: [{write: p}, {write: q}]}
+  B: {kind: periodic, body: [{read: p}, {compute: 6}, {write: r}]}
+  C: {kind: periodic, body: [{read: q}, {compute: 1}, {write: s}]}
+  D: {kind: periodic, body: [{read: r}, {read: s}, {compute: 1}, {write: out}]}
+  sink: {kind: periodic, body: [{read: out}]}
+channels:
+  p:   {src: A, dst: B, width: 32}
+  q:   {src: A, dst: C, width: 32}
+  r:   {src: B, dst: D, width: 32}
+  s:   {src: C, dst: D, width: 32}
+  out: {src: D, dst: sink, width: 32}

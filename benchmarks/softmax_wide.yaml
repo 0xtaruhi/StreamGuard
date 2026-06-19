@@ -1,0 +1,35 @@
+# Softmax over a length-1024 vector. Same fan-out structure as softmax.yaml but
+# at a scale where the deep copy channel ('xb') becomes a BRAM-sized FIFO. This
+# is the resource-savings benchmark: StreamGuard's robust mode deepens ONLY xb
+# (the dependency-cycle channel), keeping xa/m/out at depth 1, whereas global
+# over-provisioning makes every FIFO 1024-deep -> many BRAMs.
+name: softmax_wide
+actors:
+  load:
+    kind: finite
+    body:
+      - loop: 1024
+        body: [{write: xa}, {write: xb}]
+  maxr:
+    kind: finite
+    body:
+      - loop: 1024
+        body: [{read: xa}]
+      - compute: 2
+      - write: m
+  expnorm:
+    kind: finite
+    body:
+      - read: m
+      - loop: 1024
+        body: [{read: xb}, {compute: 2}, {write: out}]
+  sink:
+    kind: finite
+    body:
+      - loop: 1024
+        body: [{read: out}]
+channels:
+  xa:  {src: load,    dst: maxr,    width: 32}
+  xb:  {src: load,    dst: expnorm, width: 32}
+  m:   {src: maxr,    dst: expnorm, width: 32}
+  out: {src: expnorm, dst: sink,    width: 32}

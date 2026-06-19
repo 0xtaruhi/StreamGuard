@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=42", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "streamguard"
+version = "0.1.0"
+description = "Compile-time deadlock avoidance and FIFO-depth synthesis for FPGA streaming dataflow accelerators"
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = [
+    "numpy>=1.20",
+    "sympy>=1.9",
+    "networkx>=2.6",
+    "pyyaml>=5.4",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=6.0"]
+# HLS C++ frontend (libclang bundles the native library):
+cpp = ["libclang>=16"]
+
+[project.scripts]
+streamguard = "streamguard.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["streamguard*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: end-to-end Vitis HLS runs (opt-in; need STREAMGUARD_HLS=1 + toolchain)",
+]

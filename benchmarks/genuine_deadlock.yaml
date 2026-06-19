@@ -1,0 +1,12 @@
+# A genuine (structural) deadlock: a 2-actor cycle where each actor tries to READ
+# from the other before writing. Both reads are from empty FIFOs, so neither can
+# ever produce the token the other waits for. This is rate-consistent and not a
+# capacity problem — no FIFO depth helps. StreamGuard reports UNFIXABLE-by-sizing
+# and suggests an initial token / restructuring to break the dependency cycle.
+name: genuine_deadlock
+actors:
+  A: {kind: periodic, body: [{read: y}, {compute: 1}, {write: x}]}
+  B: {kind: periodic, body: [{read: x}, {compute: 1}, {write: y}]}
+channels:
+  x: {src: A, dst: B, width: 32}
+  y: {src: B, dst: A, width: 32}
