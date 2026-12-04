@@ -78,14 +78,32 @@ def main(argv: List[str] | None = None) -> int:
         "--mode",
         choices=["robust", "greedy"],
         default="robust",
-        help="depth synthesis mode: robust (default, RTL-faithful worst-case "
-        "peak) or greedy (abstract minimum / lower bound)",
+        help="robust: atomic candidate with ASAP reference peaks; greedy: "
+        "coordinatewise atomic minimum. Neither proves arbitrary RTL safety.",
     )
+    pa.add_argument("--growth", choices=["unit", "doubling"], default="unit",
+                    help="capacity growth strategy (both use final coordinate minimization)")
     pa.add_argument("--json", metavar="FILE", help="write structured results as JSON")
     pa.add_argument("--no-color", action="store_true", help="disable ANSI colors")
     pa.set_defaults(func=_cmd_analyze)
 
     _add_validate_parser(sub)
+    pc = sub.add_parser("verify-certificate", help="independently replay a finite completion proof")
+    pc.add_argument("certificate", help="proof JSON, or analyze --json result")
+    pc.add_argument("--model-sha256", help="expected hash from a separately trusted model")
+    pc.set_defaults(func=_cmd_verify_certificate)
+    pg = sub.add_parser("analyze-handshakes", help="size an explicit finite handshake contract (not automatically extracted RTL)")
+    pg.add_argument("model", help="finite-spsc-prestate-groups-v1 model JSON")
+    pg.add_argument("--floor", type=int, default=1)
+    pg.add_argument("--json", metavar="FILE")
+    pg.set_defaults(func=_cmd_handshakes)
+    pr = sub.add_parser("suggest-pipeline-repairs", help="locate nested reduction read-ahead risks; emit optional FRP candidate")
+    pr.add_argument("design")
+    pr.add_argument("--top")
+    pr.add_argument("--clang-arg", action="append", default=[])
+    pr.add_argument("--output", help="new C++ candidate file; input is never overwritten")
+    pr.add_argument("--policy", choices=["frp", "phase_barrier"], default="phase_barrier")
+    pr.set_defaults(func=_cmd_pipeline_repairs)
 
     args = parser.parse_args(argv)
     try:
@@ -116,7 +134,7 @@ def _cmd_analyze(args: argparse.Namespace) -> int:
         exhaustive_check(program, caps) if args.exhaustive else eager_check(program, caps)
     )
 
-    synth = synthesize(program, mode=args.mode)
+    synth = synthesize(program, mode=args.mode, growth=args.growth)
 
     # Optional cross-validation of the synthesized depths with exhaustive search.
     if args.exhaustive and synth.status == STATUS_SAFE:
@@ -140,6 +158,55 @@ def _cmd_analyze(args: argparse.Namespace) -> int:
 
     # Exit code: 0 if a deadlock-free configuration exists, 1 otherwise.
     return 0 if synth.status == STATUS_SAFE else 1
+
+
+def _cmd_verify_certificate(args):
+    from .proof import InvalidProof, verify_completion
+    try:
+        with open(args.certificate, encoding="utf-8") as stream:
+            data = json.load(stream)
+        proof = data
+        if "format" not in proof:
+            if "certificate" in proof:
+                proof = proof["certificate"]
+            elif "check" in proof and isinstance(proof["check"], dict):
+                proof = proof["check"]
+            proof = proof.get("proof")
+        result = verify_completion(proof, expected_model_sha256=args.model_sha256)
+        print(json.dumps(result, indent=2))
+        return 0
+    except (InvalidProof, json.JSONDecodeError) as exc:
+        print(f"invalid certificate: {exc}", file=sys.stderr)
+        return 1
+
+
+def _cmd_handshakes(args):
+    from .handshake import synthesize_groups
+    with open(args.model, encoding="utf-8") as stream:
+        model = json.load(stream)
+    result = synthesize_groups(model, floor=args.floor)
+    serialized = json.dumps(result, indent=2)
+    if args.json:
+        with open(args.json, "w", encoding="utf-8") as stream:
+            stream.write(serialized + "\n")
+    print(serialized)
+    return 0 if result["status"] == "safe" else 1
+
+
+def _cmd_pipeline_repairs(args):
+    from .frontend.pipeline_repair import repair_source
+    from .frontend.cpp_frontend import CppFrontendError
+    try:
+        source, edits = repair_source(args.design, top=args.top, clang_args=args.clang_arg, policy=args.policy)
+    except CppFrontendError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    if args.output:
+        # Exclusive create prevents replacing the original or a previous candidate.
+        with open(args.output, "x", encoding="utf-8") as stream:
+            stream.write(source)
+    print(json.dumps(dict(edits=edits, claim="risk-pattern repair candidate; RTL validation required"), indent=2))
+    return 0
 
 
 # ---------------------------------------------------------------------------

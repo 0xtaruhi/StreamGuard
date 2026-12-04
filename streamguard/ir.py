@@ -156,14 +156,26 @@ class Program:
     def validate(self) -> None:
         """Raise :class:`ProgramError` if the program is structurally invalid."""
         errs: List[str] = []
+        writers_by_channel = {name: set() for name in self.channels}
+        readers_by_channel = {name: set() for name in self.channels}
+        for key, actor in self.actors.items():
+            if key != actor.name:
+                errs.append(f"actor key '{key}' disagrees with name '{actor.name}'")
+        for key, channel in self.channels.items():
+            if key != channel.name:
+                errs.append(f"channel key '{key}' disagrees with name '{channel.name}'")
 
         # Every op references a declared channel.
         for actor in self.actor_list():
-            for ch in _referenced_channels(actor.body):
+            for op in _stream_ops(actor.body):
+                ch = op.channel
                 if ch not in self.channels:
                     errs.append(
                         f"actor '{actor.name}' references undeclared channel '{ch}'"
                     )
+                else:
+                    users = writers_by_channel if isinstance(op, Write) else readers_by_channel
+                    users[ch].add(actor.name)
 
         # Every channel endpoint is a declared actor that actually uses it the
         # right way (src writes, dst reads).
@@ -172,8 +184,8 @@ class Program:
                 errs.append(f"channel '{ch.name}' src '{ch.src}' is not an actor")
             if ch.dst not in self.actors:
                 errs.append(f"channel '{ch.name}' dst '{ch.dst}' is not an actor")
-            writers = self.writers(ch.name)
-            readers = self.readers(ch.name)
+            writers = sorted(writers_by_channel.get(ch.name, ()))
+            readers = sorted(readers_by_channel.get(ch.name, ()))
             if ch.src in self.actors and ch.src not in writers:
                 errs.append(
                     f"channel '{ch.name}': declared src '{ch.src}' never writes it"
@@ -216,6 +228,14 @@ def _referenced_channels(body: Body) -> List[str]:
         elif isinstance(op, Loop):
             out.extend(_referenced_channels(op.body))
     return out
+
+
+def _stream_ops(body):
+    for op in body:
+        if isinstance(op, (Read, Write)):
+            yield op
+        elif isinstance(op, Loop):
+            yield from _stream_ops(op.body)
 
 
 def _touches(body: Body, channel: str, op_type: type) -> bool:

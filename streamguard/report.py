@@ -12,6 +12,7 @@ from .synth import (
     STATUS_SAFE,
     STATUS_UNBOUNDED,
     STATUS_UNFIXABLE,
+    STATUS_INCONCLUSIVE,
     SynthResult,
 )
 
@@ -48,8 +49,10 @@ def result_to_dict(
         "robust_depths": synth.robust_depths,
         "greedy_depths": synth.greedy_depths,
         "baseline_depths": synth.baseline_depths,
-        "required_depth": synth.peak_occ,
+        "observed_peak": synth.peak_occ,
         "iterations": synth.iterations,
+        "growth": synth.growth,
+        "check_calls": synth.check_calls,
     }
     if synth.notes:
         out["synthesis"]["notes"] = synth.notes
@@ -185,14 +188,15 @@ def render_text(
                 f"read-empty: {cyc.read_empty_channels or '-'}  "
                 f"write-full: {cyc.write_full_channels or '-'}"
             )
+    elif synth.status == STATUS_INCONCLUSIVE:
+        lines.append("  " + c.yellow("INCONCLUSIVE") + " — periodic search ceiling exhausted.")
     else:
         lines.append("  " + c.green("SAFE") + f" — synthesized depths ({synth.mode}):")
         lines.append(f"    synthesized : {_fmt_depths(synth.depths)} "
-                     + c.dim(f"({synth.mode}, RTL-faithful)" if synth.mode == "robust"
-                             else f"({synth.mode})"))
+                     + c.dim(f"({synth.mode}, access-model candidate)"))
         if synth.greedy_depths and synth.greedy_depths != synth.depths:
-            lines.append(f"    lower bound : {_fmt_depths(synth.greedy_depths)} "
-                         + c.dim("(greedy abstract minimum; may deadlock in RTL)"))
+            lines.append(f"    atomic local: {_fmt_depths(synth.greedy_depths)} "
+                         + c.dim("(coordinatewise minimum; not a global lower bound)"))
         lines.append(f"    baseline    : {_fmt_depths(synth.baseline_depths)} "
                      + c.dim("(global over-provisioning)"))
         sc, bc = synth.synthesized_cost(), synth.baseline_cost()

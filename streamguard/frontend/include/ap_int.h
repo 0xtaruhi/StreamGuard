@@ -12,6 +12,8 @@ struct ap_int {
   operator long long() const { return 0; }
   ap_int operator+(const ap_int &o) const { (void)o; return *this; }
   ap_int operator-(const ap_int &o) const { (void)o; return *this; }
+  ap_int operator+(int o) const { (void)o; return *this; }
+  ap_int operator-(int o) const { (void)o; return *this; }
 };
 
 template <int W>
@@ -21,6 +23,8 @@ struct ap_uint {
   operator unsigned long long() const { return 0; }
   ap_uint operator+(const ap_uint &o) const { (void)o; return *this; }
   ap_uint operator-(const ap_uint &o) const { (void)o; return *this; }
+  ap_uint operator+(int o) const { (void)o; return *this; }
+  ap_uint operator-(int o) const { (void)o; return *this; }
 };
 
 template <int W, int I>

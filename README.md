@@ -1,7 +1,10 @@
 # StreamGuard
 
-**Compile-time deadlock avoidance and FIFO-depth synthesis for FPGA streaming
-dataflow accelerators.**
+**Compile-time deadlock avoidance and FIFO-depth synthesis for HLS dataflow accelerators.**
+
+> **DATE 2027 Regular Paper**: *StreamGuard: Compile-Time Deadlock Avoidance and FIFO Sizing for HLS Dataflow Accelerators*  
+> Zhengyi Zhang, Sijing Yang, Yuanda Yang, Zixuan Xiao, and Lingli Wang*  
+> State Key Laboratory of Integrated Chips and Systems, Fudan University, Shanghai, China
 
 FPGA dataflow accelerators are built from concurrently executing tasks (HLS
 functions / loop nests) connected by bounded FIFOs (`hls::stream`, `STREAM`
@@ -13,20 +16,20 @@ BRAM/LUTRAM. Today this is mostly found by trial-and-error C/RTL co-simulation.
 StreamGuard moves the check to **compile time**. Given a dataflow design it:
 
 1. extracts each actor's static stream **access pattern**,
-2. decides whether the design can suffer a **capacity-induced deadlock**,
+2. checks the extracted access model for **capacity-induced deadlock**,
 3. **synthesizes** near-minimal, FPGA-cost-aware FIFO depths,
 4. emits a verifiable **no-deadlock certificate**, and
 5. produces **source-level repair suggestions** when depth alone cannot help.
 
 ## Why it is tractable
 
-A bounded-FIFO network with blocking read/write is a **bounded Kahn Process
-Network**. Capacity-induced (artificial) deadlock in a KPN is *determinate*:
-if a deadlock is reachable, any eager execution that fires every enabled actor
-until none can progress reaches a stuck state. So the core checker is a single
-**eager simulation**, not an exponential interleaving search. An optional
-exhaustive interleaving search (`--exhaustive`) confirms schedule-independence on
-small designs.
+For finite, fixed-access single-producer/single-consumer networks, co-enabled
+actor operations commute and every execution terminates. Their unique terminal
+state lets one eager execution decide model completion without enumerating all
+interleavings. Explicit, fixed pre-state handshake groups have the same property.
+This is a theorem about the specified access model, not arbitrary HLS pipelines.
+Periodic lassos witness global activity only. Optional exhaustive checking
+(`--exhaustive`) cross-validates small designs.
 
 ## Install (uv)
 
@@ -53,13 +56,29 @@ Analyze HLS C++ directly (libclang frontend). A bundled `hls_stream.h` /
 .venv/bin/python -m streamguard.cli analyze benchmarks/cpp/softmax.cpp
 ```
 
+Reusable finite checking and optional doubling growth accelerate full sizing.
+Finite results include independently replayable completion evidence:
+
+```bash
+.venv/bin/python -m streamguard.cli analyze benchmarks/cpp/softmax.cpp \
+    --growth doubling --json /tmp/streamguard-result.json
+.venv/bin/python -m streamguard.cli verify-certificate /tmp/streamguard-result.json
+```
+
+The verifier checks the embedded model; use `--model-sha256` to bind a separately
+trusted model. It does not certify extraction or RTL refinement. Explicit group
+contracts can be sized with `analyze-handshakes MODEL.json`. Source-local nested
+pipeline risks can be inspected with `suggest-pipeline-repairs DESIGN.cpp`;
+`--output NEW.cpp --policy phase_barrier` emits a candidate without overwriting
+the input. Candidate edits still require numerical and hardware validation.
+
 For HLS-accurate parsing of a real design, point clang at the Vitis headers
 (in 2025.2 they live under `$XILINX_HLS/../Vitis/include`):
 
 ```bash
 .venv/bin/python -m streamguard.cli analyze my_kernel.cpp \
     --top my_dataflow_top \
-    -I /tools/Xilinx/2025.2/Vitis/include
+    -I "$XILINX_HLS/../Vitis/include"
 ```
 
 ### Validation against real RTL (Vitis HLS co-simulation)
@@ -97,8 +116,13 @@ global     PASS       285   306   1     252         (over-provisioned)
 StreamGuard's robust depths pass co-simulation and use 38% fewer LUTs / 21% fewer
 FFs / fewer BRAMs at higher Fmax than global over-provisioning.
 
-Synthesis has two modes: `--mode robust` (default, RTL-faithful ASAP-peak depths)
-and `--mode greedy` (abstract minimum / lower bound).
+Synthesis has two modes: `--mode robust` (default, ASAP-reference candidates)
+and `--mode greedy` (coordinatewise atomic-model minimum). For finite fixed
+SPSC access sequences, the model verdict is schedule-independent. Neither mode
+alone proves arbitrary HLS RTL safe: grouped handshakes and pipeline stalls
+must be validated separately. See `paper/date2027/` for the revised scope and
+real FP32 operator experiments. The older resource examples above use
+communication-pattern circuits, not full numerical operators.
 
 Run the tests:
 
@@ -157,15 +181,39 @@ YAML IR / HLS C++ (libclang)  ->  ir.Program
   report (human-readable + JSON)
 ```
 
-See `docs/design.md` for the full research design and `STATUS.md` for milestone
-progress.
+## DATE 2027 Evaluation & Reproduction
 
-## Scope (Milestone 1)
+Evaluation scripts, benchmarks, and summary results for the DATE 2027 paper live under `paper/date2027/`:
+
+- **Fast software test suite** (324 tests, no Vitis required):
+  ```bash
+  .venv/bin/python -m pytest -q
+  ```
+- **Model & handshake verification** (`paper/date2027/verify_models.py`): exhaustive checks across 304 small atomic and grouped-handshake configurations.
+- **FP32 numerical kernels** (`paper/date2027/numerical_benchmarks.py`, `run_numerical.py`, `collect_numerical.py`): Softmax and LayerNorm at $N \in \{32, 128\}$, II $\in \{1, 4, 16\}$, plus Vitis iterative FIFO sizing and post-route Vivado implementation (`numerical_results.csv`).
+- **Matched FIFOAdvisor baseline** (`paper/date2027/run_matched_baseline.py`, `collect_matched_baseline.py`, `measure_matched_source.py`, `FIFOADVISOR_REPRODUCTION.md`): matched runs with documented LightningSim 0.2.6 compatibility patches (`lightningsim_2025_*.patch`) and pinned lockfile (`fifoadvisor_environment.lock.txt`).
+- **9–65 FIFO arithmetic cascades & banks** (`paper/date2027/structural_benchmarks.py`, `run_structural.py`, `collect_structural.py`, `STRUCTURAL_PROTOCOL.md`, `STRUCTURAL_RESULTS.md`): depth-only comparison against FIFOAdvisor random/heuristic/annealing solvers and 44-fault localization.
+- **Doubling sizing, completion certificates & source-repair ablation** (`paper/date2027/method_v2/` and `paper/date2027/weakness_closure/`): pre-HLS unit vs. doubling sizing timings, independently verified completion traces (`weakness_closure/certificates/`), eight-call RTL checks, held-out parameter tests, and post-route BRAM/FF/Fmax reports.
+
+## Scope & Limitations
 
 Supported: `#pragma HLS dataflow`-style stage networks, bounded/affine/parametric
 (witness-bounded) loops, static bursts, single-writer/single-reader blocking
-FIFOs, feedback edges with initial tokens.
+FIFOs, feedback edges with initial tokens, user-supplied handshake-group contracts,
+and AST-level phase-boundary repair (`loop_flatten off`) for nested reduction loops.
 
-Reported as unsupported / conservatively flagged: data-dependent unbounded loops,
-non-blocking read/write, `empty()`/`full()`-driven control, pointer aliasing,
-recursion, dynamic stream selection.
+Conservatively flagged / out of scope: data-dependent unbounded loops,
+non-blocking read/write, `empty()`/`full()`-driven control, shared-memory waits,
+ping-pong buffer (PIPO) ownership protocols, pointer aliasing, and automatic RTL
+contract recovery.
+
+## Citation
+
+```bibtex
+@inproceedings{zhang2027streamguard,
+  title     = {StreamGuard: Compile-Time Deadlock Avoidance and FIFO Sizing for HLS Dataflow Accelerators},
+  author    = {Zhang, Zhengyi and Yang, Sijing and Yang, Yuanda and Xiao, Zixuan and Wang, Lingli},
+  booktitle = {Design, Automation and Test in Europe Conference (DATE)},
+  year      = {2027}
+}
+```

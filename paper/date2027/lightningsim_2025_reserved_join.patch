@@ -1,0 +1,11 @@
+--- compat_v2/lightningsim/model/function.py
++++ compat_v3/lightningsim/model/function.py
+@@ -9,7 +9,7 @@
+ 
+ 
+ class Function:
+-    RESERVED_NAMES = {"read", "write"}
++    RESERVED_NAMES = {"read", "write", "join"}
+ 
+     def __init__(self, llvm: llvm.ValueRef, xml: ET.ElementTree):
+         self.llvm = llvm

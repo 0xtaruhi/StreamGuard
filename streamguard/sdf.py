@@ -3,13 +3,13 @@
 For a purely *periodic* design, each actor produces/consumes a fixed number of
 tokens per firing.  The topology matrix ``Gamma`` (channels x actors) captures
 net token flow; a positive integer repetition vector ``q`` with ``Gamma q = 0``
-exists iff the design is **rate-consistent**.  If none exists, some channel has
-producer rate != consumer rate, so its occupancy grows without bound — an
-*unbounded-buffer* design, which no finite FIFO depth can make deadlock-free.
+exists iff the design is **rate-consistent**. Without such a vector, bounded
+execution cannot repeat every actor indefinitely. Physical finite FIFOs can
+stall instead of growing; global activity alone need not imply actor progress.
 
 This is distinct from (and runs before) the capacity-sensitive deadlock check:
-SDF catches "the design can never run in bounded memory at all", the checker
-catches "it can, but the chosen depths are too small".
+Rate consistency is necessary, not sufficient, for a live periodic schedule:
+initial tokens and access ordering must still be checked.
 """
 
 from __future__ import annotations
@@ -95,7 +95,7 @@ def analyze_sdf(program: Program) -> SDFResult:
             consistent=True,
             repetition_vector=rep,
             rates=rates,
-            notes=["rate-consistent: a bounded-memory steady-state schedule exists"],
+            notes=["rate-consistent: positive repetition vector exists; liveness still requires checking"],
         )
 
     # Inconsistent: report channels whose balance cannot hold.
@@ -107,8 +107,8 @@ def analyze_sdf(program: Program) -> SDFResult:
         unbounded_channels=unbounded,
         notes=[
             "rate-inconsistent: no positive repetition vector exists; "
-            "at least one channel's occupancy grows without bound "
-            "(unbounded buffer — not fixable by any finite FIFO depth)."
+            "no bounded execution can repeat every actor indefinitely; "
+            "finite FIFOs may stall rather than grow."
         ],
     )
 
@@ -121,16 +121,45 @@ def _repetition_vector(gamma: sp.Matrix, n: int) -> Tuple[List[int], bool]:
         # No channels: every actor independent, q = all ones.
         return [1] * n, True
 
+    # Disconnected components have independent repetition scales. Requiring
+    # the whole topology matrix to have nullity one incorrectly rejects them.
+    remaining = set(range(n))
+    components = []
+    row_columns = [{j for j in range(n) if gamma[i, j] != 0}
+                   for i in range(gamma.rows)]
+    while remaining:
+        component = {min(remaining)}
+        frontier = list(component)
+        while frontier:
+            current = frontier.pop()
+            for columns in row_columns:
+                if current in columns:
+                    new = columns - component
+                    component.update(new)
+                    frontier.extend(new)
+        remaining.difference_update(component)
+        components.append(sorted(component))
+    if len(components) > 1:
+        result = [1] * n
+        for columns in components:
+            rows = [i for i, used in enumerate(row_columns) if used.intersection(columns)]
+            values, valid = _repetition_vector(gamma.extract(rows, columns), len(columns))
+            if not valid:
+                return [], False
+            for column, value in zip(columns, values):
+                result[column] = value
+        return result, True
+
     ns = gamma.nullspace()
-    # Consistent SDF graph: rank deficiency exactly 1 and basis vector can be
-    # made strictly positive.
+    # A connected SPSC rate graph has one positive basis vector if consistent.
     if len(ns) != 1:
         return [], False
 
     vec = ns[0]
     # Clear denominators to get an integer vector.
     denoms = [sp.nsimplify(x).as_numer_denom()[1] for x in vec]
-    lcm = sp.ilcm(*[int(d) for d in denoms]) if denoms else 1
+    from math import lcm as integer_lcm
+    lcm = integer_lcm(*[int(d) for d in denoms])
     ints = [int(sp.nsimplify(x) * lcm) for x in vec]
 
     # Normalize sign so the first nonzero entry is positive.

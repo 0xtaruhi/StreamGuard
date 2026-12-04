@@ -1,0 +1,20 @@
+--- a/lightningsim/trace_file.py
++++ b/lightningsim/trace_file.py
+@@ -390,6 +390,17 @@
+                         and not region.dataflow.process_outputs[event_instruction]
+                     )
+                     start_delay = 1 if is_sequential else 0
++                    # Sequential RTL ap_start registers are gated by the
++                    # other blocking operations in their launch state. The
++                    # backend's SubcallStart is deliberately *unstalled* at
++                    # its stage (to avoid waiting on its own SubcallEnd).
++                    # Represent the registered launch at the next stage,
++                    # instead of adding a delay to the pre-stall stage time.
++                    # This preserves no-stall latency and includes same-state
++                    # FIFO stalls. DATAFLOW/pipelined launches are unchanged.
++                    if is_sequential and end_stage > start_stage:
++                        start_stage += 1
++                        start_delay = 0
+                     inherit_ap_continue = is_dataflow_sink
+                     builder_call_args = (
+                         safe_offset,

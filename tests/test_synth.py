@@ -67,3 +67,10 @@ def test_savings_vs_global_baseline_nonnegative():
         r = synthesize(load_bench(name))
         if r.status == STATUS_SAFE:
             assert r.savings_pct() is None or r.savings_pct() >= -1e-9
+
+
+def test_growth_limit_never_returns_safe():
+    import pytest
+    from streamguard.checker import StateSpaceTooLarge
+    with pytest.raises(StateSpaceTooLarge, match="growth exceeded"):
+        synthesize(load_bench("softmax"), mode="greedy", max_iters=0)

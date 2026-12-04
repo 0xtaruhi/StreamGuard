@@ -1,0 +1,1812 @@
+{
+  "complete": true,
+  "expected_new_hardware": {
+    "faults": 37,
+    "feedback": 6,
+    "floor": 10,
+    "heldout": 12,
+    "fair_fa_baseline": 2,
+    "fair_fa_replay": 6
+  },
+  "new_hardware_counts": {
+    "fair_fa_baseline": 2,
+    "fair_fa_replay": 6,
+    "faults": 37,
+    "feedback": 6,
+    "floor": 10,
+    "heldout": 12
+  },
+  "verdicts": {
+    "PASS": 33,
+    "DEADLOCK": 40
+  },
+  "production_core_unchanged": true,
+  "faults": {
+    "total": 44,
+    "complete": 44,
+    "correct": 44,
+    "checks": [
+      {
+        "case": "cascade_k2_n64",
+        "target": "b0",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b0_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k2_n64/b0/result.json",
+        "result_sha256": "959b2e6f19331d500f8b257880548e4f5119858d012112d008a2970f8e9d3309",
+        "log_sha256": "22dc79a6a200c32da6184c6f44a95b154dcd3f2adc85c1017bb6d6d8eb4e1d1c"
+      },
+      {
+        "case": "cascade_k2_n64",
+        "target": "b1",
+        "reused": true,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b1_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/structural/cascade_k2_n64/injected/result.json",
+        "result_sha256": "e75e359986d4faebf27c3d3412ffc44d1976e9b29b76fc7b42f89d747846ba29",
+        "log_sha256": "7d720e7caf2df402830138c4910d0faa4e7b2148f0587332ecd757f231bcca5c"
+      },
+      {
+        "case": "cascade_k4_n64",
+        "target": "b0",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b0_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k4_n64/b0/result.json",
+        "result_sha256": "160eb9c71956390127c5193dc9af5ce46a417544c7f84e7e9ad791ac4d3ae1f2",
+        "log_sha256": "8fd2efda5e7a3047959c1b0752f26d98a52146aad872b17f7fb43866845d7653"
+      },
+      {
+        "case": "cascade_k4_n64",
+        "target": "b1",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b1_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k4_n64/b1/result.json",
+        "result_sha256": "1f8894f2d5d2a60c5af0ba8d879c46f8dc2c9a3f66dea0e74d3f7776f1a75372",
+        "log_sha256": "7255e5a61e8272d7cbde81856c7fe3686ad8a96746881b64a1fa82eb8004c8e0"
+      },
+      {
+        "case": "cascade_k4_n64",
+        "target": "b2",
+        "reused": true,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b2_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/structural/cascade_k4_n64/injected/result.json",
+        "result_sha256": "432a8abd7fecee274d899276df32efc9a8cb127af96855782189ef23f7ea3153",
+        "log_sha256": "80cd4e3bd0a429b797c442e352e15ab84dede64b7544f3d105094095b377cc70"
+      },
+      {
+        "case": "cascade_k4_n64",
+        "target": "b3",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b3_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k4_n64/b3/result.json",
+        "result_sha256": "27a0cb421a08e0dd7a2f189f82e5cab54d178044d515e3ac12764a4aee4ffbf7",
+        "log_sha256": "b21dd4539a05f3472243c3b329cd24f479cee218eafbfd61759c50183859ca7f"
+      },
+      {
+        "case": "cascade_k8_n64",
+        "target": "b0",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b0_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k8_n64/b0/result.json",
+        "result_sha256": "ecc25c3a5b174fe4b42e169fe83b97b9cb19fff5ae32feb0b8a3786906e623b0",
+        "log_sha256": "0ae463fcece96c26e5719e697ed01a7d9646842d0ac451e2ae9b89b91521a5c3"
+      },
+      {
+        "case": "cascade_k8_n64",
+        "target": "b1",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b1_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k8_n64/b1/result.json",
+        "result_sha256": "572341be24e07756e80913a862678ec497cedf10775ab0060957e97a6f835f02",
+        "log_sha256": "38bf021fa871be473086ea355fcd9ab51606608c19e6a40ec548d7dc52b5aee4"
+      },
+      {
+        "case": "cascade_k8_n64",
+        "target": "b2",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b2_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k8_n64/b2/result.json",
+        "result_sha256": "959c9997d1183c95664e031d23cfaeb2d763eb3bad19696b7d896688a6983672",
+        "log_sha256": "68d763429aaed1381df946cb739d9d8a20afb98a330ec91def70e45506257040"
+      },
+      {
+        "case": "cascade_k8_n64",
+        "target": "b3",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b3_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k8_n64/b3/result.json",
+        "result_sha256": "2f94c7cdf1c186e06f23082584f4964833ec8cb0ea382953ab8b25e48b438f1c",
+        "log_sha256": "35f26e1094085d61f288377a327cdfb926e3f642b4b5c38148e4e40165f63b0f"
+      },
+      {
+        "case": "cascade_k8_n64",
+        "target": "b4",
+        "reused": true,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b4_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/structural/cascade_k8_n64/injected/result.json",
+        "result_sha256": "54a4749ce1ecc182330509c2bce15691da3546c2f2acb29277491b3784f410e9",
+        "log_sha256": "1967522e0c73613e6fea471850248d8b40bc81982e8c1de7e2b84ddc5f462c79"
+      },
+      {
+        "case": "cascade_k8_n64",
+        "target": "b5",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b5_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k8_n64/b5/result.json",
+        "result_sha256": "0f8dc2f9262b2699c6f0d2196c331fea53590a2bf3edc8169a21da8f2911c79c",
+        "log_sha256": "61965e9fae87cf685fbeab35e13df5a7ee1baccfcf802e055b964c7ac6e24992"
+      },
+      {
+        "case": "cascade_k8_n64",
+        "target": "b6",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b6_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k8_n64/b6/result.json",
+        "result_sha256": "5f0d5265094958cfa99726e265fa7d9a2bbef4b2163914461e2161f07241b761",
+        "log_sha256": "0bcc2a3866927b7937c958ae5a411fd47919ee9782cc00d91c01a7c1fe3b7695"
+      },
+      {
+        "case": "cascade_k8_n64",
+        "target": "b7",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b7_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k8_n64/b7/result.json",
+        "result_sha256": "8ed27a1b94699d60c47b31fcf93b415c23f19000f76c3f997d0bfbbb58864395",
+        "log_sha256": "a8636e86f25e9667eb5970627cee6c0e7e30dde1d67f44d3903b971aaefd8360"
+      },
+      {
+        "case": "cascade_k16_n64",
+        "target": "b0",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b0_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b0/result.json",
+        "result_sha256": "eb2192818eb351a44905779827ec9be380cfdcdcfac23992df69b8deeb2764fa",
+        "log_sha256": "7e4e4a975a7b48dc032580a9b91492f4ec02b7b33b2d351214ac3ee2a742906c"
+      },
+      {
+        "case": "cascade_k16_n64",
+        "target": "b1",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b1_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b1/result.json",
+        "result_sha256": "7ce91176cb9560fe6cfff21ea976baf59bd79f90a9e0d84ef840976f112479eb",
+        "log_sha256": "dd63c8bebac65918017a348684bdfd8158e734a347fc1573b7d76b305b65cb4f"
+      },
+      {
+        "case": "cascade_k16_n64",
+        "target": "b2",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b2_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b2/result.json",
+        "result_sha256": "75df71c153895727239125ecbf02ed4c33661b5de81f53e367e9d717cff02ef7",
+        "log_sha256": "f5153e53d1918ac388ab5904c7d2789e27ca8b580467753e3d4f445b8b0c0696"
+      },
+      {
+        "case": "cascade_k16_n64",
+        "target": "b3",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b3_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b3/result.json",
+        "result_sha256": "69f997bbd9ee0e80b241b365371ac632798bf3b88c909186e246e38d9e609b70",
+        "log_sha256": "e3fb189adc9a7fc4019c7b6090569143921c35a91480c52353478b5be0107552"
+      },
+      {
+        "case": "cascade_k16_n64",
+        "target": "b4",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b4_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b4/result.json",
+        "result_sha256": "87d032c23da44b96531c5d8851c10a4a8061f5fe74c50da47178335e840cc474",
+        "log_sha256": "ec42421538aaa55fb176b62ecf089b7d34d759b567845b18ef313c69c99b9f59"
+      },
+      {
+        "case": "cascade_k16_n64",
+        "target": "b5",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b5_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b5/result.json",
+        "result_sha256": "7c94a50fa3f9da4e705835e5445ee55cdc87231ce28cc9659a4ee4857ff1f427",
+        "log_sha256": "3a92aa8316db6ec6c09d4dabd24c3c3c3f065bba17cefc26f459cf7c3c80a739"
+      },
+      {
+        "case": "cascade_k16_n64",
+        "target": "b6",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b6_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b6/result.json",
+        "result_sha256": "29cf3c5dfa1bd84e9ce4f35f5e572042901c522fc84cba418af8495b740473da",
+        "log_sha256": "54487e2e98fc0d848014007249adcc2c5647442efa564fb6935fb66b6abe8cab"
+      },
+      {
+        "case": "cascade_k16_n64",
+        "target": "b7",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b7_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b7/result.json",
+        "result_sha256": "758e8de94036c62ffcf6c4eabdd814ba393d145b0383fc76e190b0ca74b34255",
+        "log_sha256": "5daf9771f2a2045cee428d588267d1830b1c9215cee17ac61cf608ee62418acf"
+      },
+      {
+        "case": "cascade_k16_n64",
+        "target": "b8",
+        "reused": true,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b8_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/structural/cascade_k16_n64/injected/result.json",
+        "result_sha256": "441609f23cf6cf22b5bc31bc0a599d02ba5876f40fe207604ef653d51bf51d04",
+        "log_sha256": "1e582178377a3f5a2e7af4595e0b549ad8d7b75293e9d9e541f900573d670cd0"
+      },
+      {
+        "case": "cascade_k16_n64",
+        "target": "b9",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b9_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b9/result.json",
+        "result_sha256": "e6d92afe1510fb7693aaee7654eab060e264aea0eb8cea67bb1ed3e0bee32168",
+        "log_sha256": "efa86fce7637e2d4f6b8d9acd216031f410e72532621444e9e14a5f85fe0a6b9"
+      },
+      {
+        "case": "cascade_k16_n64",
+        "target": "b10",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b10_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b10/result.json",
+        "result_sha256": "9a617d3a0ca5e1b520194fe3ee97c239b94aebd64800c72e7f5908410d9c293e",
+        "log_sha256": "2413cf9b88d9d1ed07af0217e575b90fced8583ffd3deddc31a76214ad8af01c"
+      },
+      {
+        "case": "cascade_k16_n64",
+        "target": "b11",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b11_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b11/result.json",
+        "result_sha256": "f6610e50bf9d50be97031650b9ea2382b038bc7af404a5e91a4f4fbac00abb77",
+        "log_sha256": "256a3ce2cdb6f196b5be61de759981161cb0d4752458eff7ffcc1bb51bcd547e"
+      },
+      {
+        "case": "cascade_k16_n64",
+        "target": "b12",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b12_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b12/result.json",
+        "result_sha256": "7a7e4edf01c91c15f4180f419a580926860af117f239f71703284a7e80362313",
+        "log_sha256": "0d5747a36935d62d979c37c3172649f929308fdcd217188ca9b26323f781f95d"
+      },
+      {
+        "case": "cascade_k16_n64",
+        "target": "b13",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b13_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b13/result.json",
+        "result_sha256": "39873e43f47e5a9b197bde0021ec9314b2edafd1d1874d7283fa995a57e42240",
+        "log_sha256": "42ec01fa631f4b48209f55986392305a2d6ce59acf3febf44671d3dd371614af"
+      },
+      {
+        "case": "cascade_k16_n64",
+        "target": "b14",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b14_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b14/result.json",
+        "result_sha256": "693fb9d0467c4865c40f1a2c4494d6b0550fa4746e1b18e8d08fcdcb260b8751",
+        "log_sha256": "62a008e31bde961af1608065419d12ac815f2de358e4746dea8b521c7819ecae"
+      },
+      {
+        "case": "cascade_k16_n64",
+        "target": "b15",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b15_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b15/result.json",
+        "result_sha256": "3f2e7bf96b29b5375de16b882d432bfc004740dda2b4737e6624a606daa48c53",
+        "log_sha256": "dee6105f6cc9dfa2c9d4fbfd6398a8ccc891c478c8238962c8a21b7e2525851d"
+      },
+      {
+        "case": "bank_k2_n64",
+        "target": "b0",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b0_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/bank_k2_n64/b0/result.json",
+        "result_sha256": "5677d781141fb3df036d01b849d9af49457cf1dcfd591cf269d50103688c071f",
+        "log_sha256": "b14483cec847b6d4b8be80357ceb4e019f8c90deb7e7ca4e8e83c94063b23c6c"
+      },
+      {
+        "case": "bank_k2_n64",
+        "target": "b1",
+        "reused": true,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b1_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/structural/bank_k2_n64/injected/result.json",
+        "result_sha256": "ed150f822c50402b53b77a1bfa184b56bc3e04b9e21878a45f8716f3a868b612",
+        "log_sha256": "2ded7fccc9198eac00eaf8eea26db18e7305c41250c80a3ff5a11f06e87039c9"
+      },
+      {
+        "case": "bank_k4_n64",
+        "target": "b0",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b0_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/bank_k4_n64/b0/result.json",
+        "result_sha256": "d7f644b85cbf5a39db4cdf00d888ebd6d28ab2bea7860a819e9d6ae68d4931f4",
+        "log_sha256": "00ec6afb91f2105455d9a27dfe2bb84fe066f40700c8d53dc0aabd78ef3cf1f1"
+      },
+      {
+        "case": "bank_k4_n64",
+        "target": "b1",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b1_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/bank_k4_n64/b1/result.json",
+        "result_sha256": "50d4c4788e307f2956a9884df8d0965fea661af04f86e5e29cec883ecec2f0c6",
+        "log_sha256": "6c9827529db4cf8ffcfc5dcbbf4c52543f28db027da7b72813e741ba042fbc83"
+      },
+      {
+        "case": "bank_k4_n64",
+        "target": "b2",
+        "reused": true,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b2_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/structural/bank_k4_n64/injected/result.json",
+        "result_sha256": "c3b414c5345dbeda451ce591c221af5d37e5c77c4f14889932cad3f4fb1c35f8",
+        "log_sha256": "b820af50ef22dc501945ab23dd5c54ca18c0d39ac6a669b2a2a9eb6abddbcbfc"
+      },
+      {
+        "case": "bank_k4_n64",
+        "target": "b3",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b3_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/bank_k4_n64/b3/result.json",
+        "result_sha256": "d207d9d3f308107a441e9bd1cda0725f4af8ab88bb3ffac06777e03d4654c0a4",
+        "log_sha256": "bdf5eb37f8794c237c6e09e42c2b451531e03fadf3f9fe7d6a5e9bda6186b235"
+      },
+      {
+        "case": "bank_k8_n64",
+        "target": "b0",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b0_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/bank_k8_n64/b0/result.json",
+        "result_sha256": "c6510a1fad5264be9b6cd988359c7e4c062a11485542772f6ee84ee9f0be28a8",
+        "log_sha256": "829c5ea94a875f181b12147d6bbfc2efbe596c923d32a233b7f258c2e4908b47"
+      },
+      {
+        "case": "bank_k8_n64",
+        "target": "b1",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b1_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/bank_k8_n64/b1/result.json",
+        "result_sha256": "9816bce55120f2cef468b68701f9bf1c2d714c56e768b8bb2ac810906bc737c1",
+        "log_sha256": "730091f3bf122ac7c6a18d00e836a8be2751b6716f30018f8e5001ae6d01ba6a"
+      },
+      {
+        "case": "bank_k8_n64",
+        "target": "b2",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b2_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/bank_k8_n64/b2/result.json",
+        "result_sha256": "f4c96896fde3ecc2b03702d9bb9d1bb33db25774a79f41687b9a659804085a20",
+        "log_sha256": "137853301d3fca07907a973cfc8cf837910fe30ba8f5e30473733290e24a586f"
+      },
+      {
+        "case": "bank_k8_n64",
+        "target": "b3",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b3_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/bank_k8_n64/b3/result.json",
+        "result_sha256": "485e67ebfcbe3b478fdf18adde3293aaec347c37a019e51edf0a5076d4231390",
+        "log_sha256": "6946f713d79ee3a4a43db233233565ce14b7858faa37bffb9a544ef28c76c369"
+      },
+      {
+        "case": "bank_k8_n64",
+        "target": "b4",
+        "reused": true,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b4_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/structural/bank_k8_n64/injected/result.json",
+        "result_sha256": "025f0dc27a527389552159675651fdb71cbd03343adbf13e37c6a4bdaa5fb860",
+        "log_sha256": "e1c7a9ca46bf9bbfbc2ee09a9ce33379afaf562e095f113f2602524af8c0ca43"
+      },
+      {
+        "case": "bank_k8_n64",
+        "target": "b5",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b5_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/bank_k8_n64/b5/result.json",
+        "result_sha256": "190544346b545d10374fd338489fcb30ccd440b9c9c439bcde5289415989a460",
+        "log_sha256": "1fb099d5c4f25e066e3e06ecdebe16fd8405f3a90702d113adc67d7d47c051bd"
+      },
+      {
+        "case": "bank_k8_n64",
+        "target": "b6",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b6_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/bank_k8_n64/b6/result.json",
+        "result_sha256": "b5eb9922ee6daba75d660d4f916a75109db09da66f81bc4992b5cb6cfb315f43",
+        "log_sha256": "6b58a9f493dd7221d025545a0d15de70d96d9918817fa85d41382882219a7994"
+      },
+      {
+        "case": "bank_k8_n64",
+        "target": "b7",
+        "reused": false,
+        "verdict": "DEADLOCK",
+        "full_fifos": [
+          "top.b7_U"
+        ],
+        "correct": true,
+        "result": "hls_work/date2027/weakness_closure/faults/bank_k8_n64/b7/result.json",
+        "result_sha256": "d0ac995ab145740c448d0d34c3e15cf3785484eca3960518c6a6e708b20a7f34",
+        "log_sha256": "eb2439f4365cd790ee8105a9b52174ab10db37d4957bb2cc04c4b82aa01bf587"
+      }
+    ]
+  },
+  "feedback": [
+    {
+      "n": 2,
+      "depth": 1,
+      "model": "deadlock",
+      "rtl": "DEADLOCK",
+      "cycles": null,
+      "source_sha256": "80181038736eb1324d29e182d23a89cce29201651a044a88706f6d89adaf3b12"
+    },
+    {
+      "n": 2,
+      "depth": 2,
+      "model": "safe",
+      "rtl": "PASS",
+      "cycles": 111,
+      "source_sha256": "2a9eb905b32bf1fabbf45f920638589dcc1c533b62c9817b2b03ed147ecb46f1"
+    },
+    {
+      "n": 4,
+      "depth": 3,
+      "model": "deadlock",
+      "rtl": "DEADLOCK",
+      "cycles": null,
+      "source_sha256": "94b0fc08d466bf17a69cd75fcf1e802d774400985ebdbd1e5ed2bf3b68776814"
+    },
+    {
+      "n": 4,
+      "depth": 4,
+      "model": "safe",
+      "rtl": "PASS",
+      "cycles": 159,
+      "source_sha256": "7d1932d09dfeba18110ad5a7b0e066579e1771aa591c5eea685bb9c4b78e4b95"
+    },
+    {
+      "n": 8,
+      "depth": 7,
+      "model": "deadlock",
+      "rtl": "DEADLOCK",
+      "cycles": null,
+      "source_sha256": "00fe81886a5090fc697c69b6039e6f2167c027673c50f9c20c46fb1913022ace"
+    },
+    {
+      "n": 8,
+      "depth": 8,
+      "model": "safe",
+      "rtl": "PASS",
+      "cycles": 255,
+      "source_sha256": "9802de1d64044e80bc3b170a3997dcddacb8091554f0ce6f31f8c63115ed2f73"
+    }
+  ],
+  "floors": [
+    {
+      "kernel": "softmax",
+      "ii": 1,
+      "floor": 1,
+      "bits": 8320,
+      "cycles": 2814,
+      "verdict": "PASS",
+      "reused": true,
+      "result": "hls_work/date2027/numerical/softmax_n128_ii1/candidate/result.json",
+      "sha256": "772cddcd3527e972d4bc88601454ac9c33ea7199bee38aa3f0097b3df88485b5"
+    },
+    {
+      "kernel": "softmax",
+      "ii": 1,
+      "floor": 2,
+      "bits": 8448,
+      "cycles": 1671,
+      "verdict": "PASS",
+      "reused": true,
+      "result": "hls_work/date2027/numerical/softmax_n128_ii1/candidate2/result.json",
+      "sha256": "94606d408babdb09b05534d9e0d8b88694e3737323c73264161d6c1dfbe15a3c"
+    },
+    {
+      "kernel": "softmax",
+      "ii": 1,
+      "floor": 3,
+      "bits": 8576,
+      "cycles": 1671,
+      "verdict": "PASS",
+      "reused": false,
+      "result": "hls_work/date2027/weakness_closure/floor/softmax_n128_ii1/f3/result.json",
+      "sha256": "b263d7b20bd98ac55de869fba4af140f8a9cc4f215e48beb53a1bc7a23ed0a4b"
+    },
+    {
+      "kernel": "softmax",
+      "ii": 1,
+      "floor": 4,
+      "bits": 8704,
+      "cycles": 1671,
+      "verdict": "PASS",
+      "reused": false,
+      "result": "hls_work/date2027/weakness_closure/floor/softmax_n128_ii1/f4/result.json",
+      "sha256": "e01f5056e57b85b3154a2c2635f2e9b031b0ac343e73107644437728b3b98404"
+    },
+    {
+      "kernel": "softmax",
+      "ii": 16,
+      "floor": 1,
+      "bits": 8320,
+      "cycles": 18588,
+      "verdict": "PASS",
+      "reused": false,
+      "result": "hls_work/date2027/weakness_closure/floor/softmax_n128_ii16/f1/result.json",
+      "sha256": "fbdd20da74457785808142da5a98d5620b2a0f911ad81a997c05677054ddd399"
+    },
+    {
+      "kernel": "softmax",
+      "ii": 16,
+      "floor": 2,
+      "bits": 8448,
+      "cycles": 18588,
+      "verdict": "PASS",
+      "reused": true,
+      "result": "hls_work/date2027/numerical/softmax_n128_ii16/candidate2/result.json",
+      "sha256": "9e3d32af29b7af2621806ee483a2aaf32e171e0af4b0ecd055cecff5ab5b0304"
+    },
+    {
+      "kernel": "softmax",
+      "ii": 16,
+      "floor": 3,
+      "bits": 8576,
+      "cycles": 18588,
+      "verdict": "PASS",
+      "reused": false,
+      "result": "hls_work/date2027/weakness_closure/floor/softmax_n128_ii16/f3/result.json",
+      "sha256": "8c84f74df0466b98f4ea7cf358e76adf1ee868e3ce4cebfb81bce1a2e1487ba9"
+    },
+    {
+      "kernel": "softmax",
+      "ii": 16,
+      "floor": 4,
+      "bits": 8704,
+      "cycles": 18588,
+      "verdict": "PASS",
+      "reused": false,
+      "result": "hls_work/date2027/weakness_closure/floor/softmax_n128_ii16/f4/result.json",
+      "sha256": "4e3724fac0f83e1191e8326a78943dbcf02c8c31c3f5d95aa7a6828ec7f7b3db"
+    },
+    {
+      "kernel": "layernorm",
+      "ii": 1,
+      "floor": 1,
+      "bits": 4192,
+      "cycles": 4090,
+      "verdict": "PASS",
+      "reused": true,
+      "result": "hls_work/date2027/numerical/layernorm_n128_ii1/candidate/result.json",
+      "sha256": "895223cbf99ccf895db78c465bc9a7ca7e433a2c0744aaed9f8c77bf71020e7f"
+    },
+    {
+      "kernel": "layernorm",
+      "ii": 1,
+      "floor": 2,
+      "bits": 4288,
+      "cycles": 3074,
+      "verdict": "PASS",
+      "reused": true,
+      "result": "hls_work/date2027/numerical/layernorm_n128_ii1/candidate2/result.json",
+      "sha256": "e022ca339bb293f6fe6c150393e3ae0282a2c831e6a30b6a1470b4f180bea710"
+    },
+    {
+      "kernel": "layernorm",
+      "ii": 1,
+      "floor": 3,
+      "bits": 4384,
+      "cycles": 3074,
+      "verdict": "PASS",
+      "reused": false,
+      "result": "hls_work/date2027/weakness_closure/floor/layernorm_n128_ii1/f3/result.json",
+      "sha256": "dea97e3598ae7fe3b44c70e82aaed16c7b239bae226f33b14221e8efc7a1824a"
+    },
+    {
+      "kernel": "layernorm",
+      "ii": 1,
+      "floor": 4,
+      "bits": 4480,
+      "cycles": 3074,
+      "verdict": "PASS",
+      "reused": false,
+      "result": "hls_work/date2027/weakness_closure/floor/layernorm_n128_ii1/f4/result.json",
+      "sha256": "a5cd8a7956a7c9cea0c5ca9114204ef7c1d2ba5fa47b3cbd984580a7f17a5c74"
+    },
+    {
+      "kernel": "layernorm",
+      "ii": 16,
+      "floor": 1,
+      "bits": 4192,
+      "cycles": 35262,
+      "verdict": "PASS",
+      "reused": false,
+      "result": "hls_work/date2027/weakness_closure/floor/layernorm_n128_ii16/f1/result.json",
+      "sha256": "e66e0c860cdbda016759bbe317c17ac3bf7a432c711662e7e05734aaa140f7f9"
+    },
+    {
+      "kernel": "layernorm",
+      "ii": 16,
+      "floor": 2,
+      "bits": 4288,
+      "cycles": 35262,
+      "verdict": "PASS",
+      "reused": true,
+      "result": "hls_work/date2027/numerical/layernorm_n128_ii16/candidate2/result.json",
+      "sha256": "4a62e11a846eb2b2fc2e4d57e0d5066d2651fe0aeea0da8687d5c3348438d301"
+    },
+    {
+      "kernel": "layernorm",
+      "ii": 16,
+      "floor": 3,
+      "bits": 4384,
+      "cycles": 35262,
+      "verdict": "PASS",
+      "reused": false,
+      "result": "hls_work/date2027/weakness_closure/floor/layernorm_n128_ii16/f3/result.json",
+      "sha256": "8c3d4e8308bfab5ffa847ea7354f5654ba67c997caf51a143e1cb9ddbd3c0639"
+    },
+    {
+      "kernel": "layernorm",
+      "ii": 16,
+      "floor": 4,
+      "bits": 4480,
+      "cycles": 35262,
+      "verdict": "PASS",
+      "reused": false,
+      "result": "hls_work/date2027/weakness_closure/floor/layernorm_n128_ii16/f4/result.json",
+      "sha256": "eb96ba32a247b4c44475852701c70944c522429e52f7a0f42861733e8ceee0d5"
+    }
+  ],
+  "heldout": [
+    {
+      "family": "bank",
+      "modules": 4,
+      "n": 128,
+      "ii": 8,
+      "blocks": [
+        8,
+        16,
+        32,
+        64
+      ],
+      "mode": "sized",
+      "bits": 11904,
+      "cycles": 9939,
+      "verdict": "PASS",
+      "edits": 4,
+      "proof": {
+        "verification": {
+          "valid": true,
+          "claim": "completion of the bound finite SPSC access model",
+          "model_sha256": "2784126c475a21e3b47505eca2fc35cc0c2116affb0de1bc67058eaa2a633a17",
+          "events": 4156,
+          "peak_occ": {
+            "a0": 1,
+            "a1": 1,
+            "a2": 1,
+            "a3": 1,
+            "b0": 8,
+            "b1": 16,
+            "b2": 32,
+            "b3": 64,
+            "m0": 1,
+            "m1": 1,
+            "m2": 1,
+            "m3": 1,
+            "x0": 1,
+            "x1": 1,
+            "x2": 1,
+            "x3": 1,
+            "y0": 60,
+            "y1": 56,
+            "y2": 48,
+            "y3": 32
+          },
+          "final_occ": {
+            "a0": 0,
+            "a1": 0,
+            "a2": 0,
+            "a3": 0,
+            "b0": 0,
+            "b1": 0,
+            "b2": 0,
+            "b3": 0,
+            "m0": 0,
+            "m1": 0,
+            "m2": 0,
+            "m3": 0,
+            "x0": 0,
+            "x1": 0,
+            "x2": 0,
+            "x3": 0,
+            "y0": 0,
+            "y1": 0,
+            "y2": 0,
+            "y3": 0
+          },
+          "rtl_refinement_verified": false
+        },
+        "sha256": "7252591964864332c8d805be1c06adff3440ef33e8da2d3275b6b1f12bbba8cd",
+        "model_preserved": true,
+        "depths_bound": true
+      }
+    },
+    {
+      "family": "bank",
+      "modules": 4,
+      "n": 128,
+      "ii": 8,
+      "blocks": [
+        8,
+        16,
+        32,
+        64
+      ],
+      "mode": "uniform",
+      "bits": 81920,
+      "cycles": 9940,
+      "verdict": "PASS",
+      "edits": 4,
+      "proof": {
+        "verification": {
+          "valid": true,
+          "claim": "completion of the bound finite SPSC access model",
+          "model_sha256": "2784126c475a21e3b47505eca2fc35cc0c2116affb0de1bc67058eaa2a633a17",
+          "events": 4156,
+          "peak_occ": {
+            "a0": 1,
+            "a1": 1,
+            "a2": 1,
+            "a3": 1,
+            "b0": 8,
+            "b1": 16,
+            "b2": 32,
+            "b3": 64,
+            "m0": 1,
+            "m1": 1,
+            "m2": 1,
+            "m3": 1,
+            "x0": 1,
+            "x1": 1,
+            "x2": 1,
+            "x3": 1,
+            "y0": 60,
+            "y1": 56,
+            "y2": 48,
+            "y3": 32
+          },
+          "final_occ": {
+            "a0": 0,
+            "a1": 0,
+            "a2": 0,
+            "a3": 0,
+            "b0": 0,
+            "b1": 0,
+            "b2": 0,
+            "b3": 0,
+            "m0": 0,
+            "m1": 0,
+            "m2": 0,
+            "m3": 0,
+            "x0": 0,
+            "x1": 0,
+            "x2": 0,
+            "x3": 0,
+            "y0": 0,
+            "y1": 0,
+            "y2": 0,
+            "y3": 0
+          },
+          "rtl_refinement_verified": false
+        },
+        "sha256": "8decb67adf65daea06e7dbe406aa8925dbb2dda23e82be582763c85ed6dae782",
+        "model_preserved": true,
+        "depths_bound": true
+      }
+    },
+    {
+      "family": "bank",
+      "modules": 4,
+      "n": 256,
+      "ii": 16,
+      "blocks": [
+        8,
+        16,
+        32,
+        64
+      ],
+      "mode": "sized",
+      "bits": 11904,
+      "cycles": 29523,
+      "verdict": "PASS",
+      "edits": 4,
+      "proof": {
+        "verification": {
+          "valid": true,
+          "claim": "completion of the bound finite SPSC access model",
+          "model_sha256": "134adff4584ee0260490896539cb523ab0f8e6a8f3384d9c2f9307a8f1186ff8",
+          "events": 8312,
+          "peak_occ": {
+            "a0": 1,
+            "a1": 1,
+            "a2": 1,
+            "a3": 1,
+            "b0": 8,
+            "b1": 16,
+            "b2": 32,
+            "b3": 64,
+            "m0": 1,
+            "m1": 1,
+            "m2": 1,
+            "m3": 1,
+            "x0": 1,
+            "x1": 1,
+            "x2": 1,
+            "x3": 1,
+            "y0": 60,
+            "y1": 56,
+            "y2": 48,
+            "y3": 32
+          },
+          "final_occ": {
+            "a0": 0,
+            "a1": 0,
+            "a2": 0,
+            "a3": 0,
+            "b0": 0,
+            "b1": 0,
+            "b2": 0,
+            "b3": 0,
+            "m0": 0,
+            "m1": 0,
+            "m2": 0,
+            "m3": 0,
+            "x0": 0,
+            "x1": 0,
+            "x2": 0,
+            "x3": 0,
+            "y0": 0,
+            "y1": 0,
+            "y2": 0,
+            "y3": 0
+          },
+          "rtl_refinement_verified": false
+        },
+        "sha256": "72caebf631509ede93e2d62f7ac0b9cfe48a2608e040f01f62e8951be44238e6",
+        "model_preserved": true,
+        "depths_bound": true
+      }
+    },
+    {
+      "family": "bank",
+      "modules": 4,
+      "n": 256,
+      "ii": 16,
+      "blocks": [
+        8,
+        16,
+        32,
+        64
+      ],
+      "mode": "uniform",
+      "bits": 163840,
+      "cycles": 29524,
+      "verdict": "PASS",
+      "edits": 4,
+      "proof": {
+        "verification": {
+          "valid": true,
+          "claim": "completion of the bound finite SPSC access model",
+          "model_sha256": "134adff4584ee0260490896539cb523ab0f8e6a8f3384d9c2f9307a8f1186ff8",
+          "events": 8312,
+          "peak_occ": {
+            "a0": 1,
+            "a1": 1,
+            "a2": 1,
+            "a3": 1,
+            "b0": 8,
+            "b1": 16,
+            "b2": 32,
+            "b3": 64,
+            "m0": 1,
+            "m1": 1,
+            "m2": 1,
+            "m3": 1,
+            "x0": 1,
+            "x1": 1,
+            "x2": 1,
+            "x3": 1,
+            "y0": 60,
+            "y1": 56,
+            "y2": 48,
+            "y3": 32
+          },
+          "final_occ": {
+            "a0": 0,
+            "a1": 0,
+            "a2": 0,
+            "a3": 0,
+            "b0": 0,
+            "b1": 0,
+            "b2": 0,
+            "b3": 0,
+            "m0": 0,
+            "m1": 0,
+            "m2": 0,
+            "m3": 0,
+            "x0": 0,
+            "x1": 0,
+            "x2": 0,
+            "x3": 0,
+            "y0": 0,
+            "y1": 0,
+            "y2": 0,
+            "y3": 0
+          },
+          "rtl_refinement_verified": false
+        },
+        "sha256": "858177be4d07e66749b6678928d02ac22cb499b4a3d8c905d5791bf2646c23bf",
+        "model_preserved": true,
+        "depths_bound": true
+      }
+    },
+    {
+      "family": "bank",
+      "modules": 4,
+      "n": 96,
+      "ii": 12,
+      "blocks": [
+        4,
+        12,
+        24,
+        48
+      ],
+      "mode": "sized",
+      "bits": 8576,
+      "cycles": 11428,
+      "verdict": "PASS",
+      "edits": 4,
+      "proof": {
+        "verification": {
+          "valid": true,
+          "claim": "completion of the bound finite SPSC access model",
+          "model_sha256": "141c3bd0d8a1fd88b79a839c0a9e3a69a8915815fe090ac98296c68ac0a53ac8",
+          "events": 3148,
+          "peak_occ": {
+            "a0": 1,
+            "a1": 1,
+            "a2": 1,
+            "a3": 1,
+            "b0": 4,
+            "b1": 12,
+            "b2": 24,
+            "b3": 48,
+            "m0": 1,
+            "m1": 1,
+            "m2": 1,
+            "m3": 1,
+            "x0": 1,
+            "x1": 1,
+            "x2": 1,
+            "x3": 1,
+            "y0": 46,
+            "y1": 42,
+            "y2": 36,
+            "y3": 24
+          },
+          "final_occ": {
+            "a0": 0,
+            "a1": 0,
+            "a2": 0,
+            "a3": 0,
+            "b0": 0,
+            "b1": 0,
+            "b2": 0,
+            "b3": 0,
+            "m0": 0,
+            "m1": 0,
+            "m2": 0,
+            "m3": 0,
+            "x0": 0,
+            "x1": 0,
+            "x2": 0,
+            "x3": 0,
+            "y0": 0,
+            "y1": 0,
+            "y2": 0,
+            "y3": 0
+          },
+          "rtl_refinement_verified": false
+        },
+        "sha256": "13f9727cd39d87dff9f0d17c3f8516311111c9bcf5ef881e2964bbb2742196ec",
+        "model_preserved": true,
+        "depths_bound": true
+      }
+    },
+    {
+      "family": "bank",
+      "modules": 4,
+      "n": 96,
+      "ii": 12,
+      "blocks": [
+        4,
+        12,
+        24,
+        48
+      ],
+      "mode": "uniform",
+      "bits": 61440,
+      "cycles": 11416,
+      "verdict": "PASS",
+      "edits": 4,
+      "proof": {
+        "verification": {
+          "valid": true,
+          "claim": "completion of the bound finite SPSC access model",
+          "model_sha256": "141c3bd0d8a1fd88b79a839c0a9e3a69a8915815fe090ac98296c68ac0a53ac8",
+          "events": 3148,
+          "peak_occ": {
+            "a0": 1,
+            "a1": 1,
+            "a2": 1,
+            "a3": 1,
+            "b0": 4,
+            "b1": 12,
+            "b2": 24,
+            "b3": 48,
+            "m0": 1,
+            "m1": 1,
+            "m2": 1,
+            "m3": 1,
+            "x0": 1,
+            "x1": 1,
+            "x2": 1,
+            "x3": 1,
+            "y0": 46,
+            "y1": 42,
+            "y2": 36,
+            "y3": 24
+          },
+          "final_occ": {
+            "a0": 0,
+            "a1": 0,
+            "a2": 0,
+            "a3": 0,
+            "b0": 0,
+            "b1": 0,
+            "b2": 0,
+            "b3": 0,
+            "m0": 0,
+            "m1": 0,
+            "m2": 0,
+            "m3": 0,
+            "x0": 0,
+            "x1": 0,
+            "x2": 0,
+            "x3": 0,
+            "y0": 0,
+            "y1": 0,
+            "y2": 0,
+            "y3": 0
+          },
+          "rtl_refinement_verified": false
+        },
+        "sha256": "d2fd494382da0246f6aff4f531f1810e8f762ab6b8ffb43fc48499b3e3354947",
+        "model_preserved": true,
+        "depths_bound": true
+      }
+    },
+    {
+      "family": "cascade",
+      "modules": 4,
+      "n": 128,
+      "ii": 8,
+      "blocks": [
+        8,
+        16,
+        32,
+        64
+      ],
+      "mode": "sized",
+      "bits": 7936,
+      "cycles": 10925,
+      "verdict": "PASS",
+      "edits": 4,
+      "proof": {
+        "verification": {
+          "valid": true,
+          "claim": "completion of the bound finite SPSC access model",
+          "model_sha256": "abd4b8bd99a94e8902b35e61c951d4f87fbdca223c34c8c791f91066915a3c08",
+          "events": 3388,
+          "peak_occ": {
+            "a0": 1,
+            "a1": 1,
+            "a2": 1,
+            "a3": 1,
+            "b0": 8,
+            "b1": 16,
+            "b2": 32,
+            "b3": 64,
+            "m0": 1,
+            "m1": 1,
+            "m2": 1,
+            "m3": 1,
+            "p0": 85,
+            "p1": 3,
+            "p2": 6,
+            "p3": 11,
+            "p4": 1
+          },
+          "final_occ": {
+            "a0": 0,
+            "a1": 0,
+            "a2": 0,
+            "a3": 0,
+            "b0": 0,
+            "b1": 0,
+            "b2": 0,
+            "b3": 0,
+            "m0": 0,
+            "m1": 0,
+            "m2": 0,
+            "m3": 0,
+            "p0": 0,
+            "p1": 0,
+            "p2": 0,
+            "p3": 0,
+            "p4": 0
+          },
+          "rtl_refinement_verified": false
+        },
+        "sha256": "cbf3d3641437035cd7c37082f915c31b38e12ed7837ce3f0b2cd59a20bad61aa",
+        "model_preserved": true,
+        "depths_bound": true
+      }
+    },
+    {
+      "family": "cascade",
+      "modules": 4,
+      "n": 128,
+      "ii": 8,
+      "blocks": [
+        8,
+        16,
+        32,
+        64
+      ],
+      "mode": "uniform",
+      "bits": 69632,
+      "cycles": 10936,
+      "verdict": "PASS",
+      "edits": 4,
+      "proof": {
+        "verification": {
+          "valid": true,
+          "claim": "completion of the bound finite SPSC access model",
+          "model_sha256": "abd4b8bd99a94e8902b35e61c951d4f87fbdca223c34c8c791f91066915a3c08",
+          "events": 3388,
+          "peak_occ": {
+            "a0": 1,
+            "a1": 1,
+            "a2": 1,
+            "a3": 1,
+            "b0": 8,
+            "b1": 16,
+            "b2": 32,
+            "b3": 64,
+            "m0": 1,
+            "m1": 1,
+            "m2": 1,
+            "m3": 1,
+            "p0": 85,
+            "p1": 3,
+            "p2": 6,
+            "p3": 11,
+            "p4": 1
+          },
+          "final_occ": {
+            "a0": 0,
+            "a1": 0,
+            "a2": 0,
+            "a3": 0,
+            "b0": 0,
+            "b1": 0,
+            "b2": 0,
+            "b3": 0,
+            "m0": 0,
+            "m1": 0,
+            "m2": 0,
+            "m3": 0,
+            "p0": 0,
+            "p1": 0,
+            "p2": 0,
+            "p3": 0,
+            "p4": 0
+          },
+          "rtl_refinement_verified": false
+        },
+        "sha256": "ae4dfd18fd4beaada7dc362a2535b1938eaadbd9ef8c4a72b4b40f61f8095135",
+        "model_preserved": true,
+        "depths_bound": true
+      }
+    },
+    {
+      "family": "cascade",
+      "modules": 4,
+      "n": 256,
+      "ii": 16,
+      "blocks": [
+        8,
+        16,
+        32,
+        64
+      ],
+      "mode": "sized",
+      "bits": 10656,
+      "cycles": 31064,
+      "verdict": "PASS",
+      "edits": 4,
+      "proof": {
+        "verification": {
+          "valid": true,
+          "claim": "completion of the bound finite SPSC access model",
+          "model_sha256": "886f9b36d5a74508b45e6be3977332029631460ace078ee0291a62ef93725bc2",
+          "events": 6776,
+          "peak_occ": {
+            "a0": 1,
+            "a1": 1,
+            "a2": 1,
+            "a3": 1,
+            "b0": 8,
+            "b1": 16,
+            "b2": 32,
+            "b3": 64,
+            "m0": 1,
+            "m1": 1,
+            "m2": 1,
+            "m3": 1,
+            "p0": 171,
+            "p1": 3,
+            "p2": 6,
+            "p3": 11,
+            "p4": 1
+          },
+          "final_occ": {
+            "a0": 0,
+            "a1": 0,
+            "a2": 0,
+            "a3": 0,
+            "b0": 0,
+            "b1": 0,
+            "b2": 0,
+            "b3": 0,
+            "m0": 0,
+            "m1": 0,
+            "m2": 0,
+            "m3": 0,
+            "p0": 0,
+            "p1": 0,
+            "p2": 0,
+            "p3": 0,
+            "p4": 0
+          },
+          "rtl_refinement_verified": false
+        },
+        "sha256": "0b97b2cb900400b20c55795d3e6a6955ab74bb98264fc54757c5ff52b47e1dd6",
+        "model_preserved": true,
+        "depths_bound": true
+      }
+    },
+    {
+      "family": "cascade",
+      "modules": 4,
+      "n": 256,
+      "ii": 16,
+      "blocks": [
+        8,
+        16,
+        32,
+        64
+      ],
+      "mode": "uniform",
+      "bits": 139264,
+      "cycles": 31075,
+      "verdict": "PASS",
+      "edits": 4,
+      "proof": {
+        "verification": {
+          "valid": true,
+          "claim": "completion of the bound finite SPSC access model",
+          "model_sha256": "886f9b36d5a74508b45e6be3977332029631460ace078ee0291a62ef93725bc2",
+          "events": 6776,
+          "peak_occ": {
+            "a0": 1,
+            "a1": 1,
+            "a2": 1,
+            "a3": 1,
+            "b0": 8,
+            "b1": 16,
+            "b2": 32,
+            "b3": 64,
+            "m0": 1,
+            "m1": 1,
+            "m2": 1,
+            "m3": 1,
+            "p0": 171,
+            "p1": 3,
+            "p2": 6,
+            "p3": 11,
+            "p4": 1
+          },
+          "final_occ": {
+            "a0": 0,
+            "a1": 0,
+            "a2": 0,
+            "a3": 0,
+            "b0": 0,
+            "b1": 0,
+            "b2": 0,
+            "b3": 0,
+            "m0": 0,
+            "m1": 0,
+            "m2": 0,
+            "m3": 0,
+            "p0": 0,
+            "p1": 0,
+            "p2": 0,
+            "p3": 0,
+            "p4": 0
+          },
+          "rtl_refinement_verified": false
+        },
+        "sha256": "ec045e1f9de7983d315a5b1ed201b82dda5b6a8380a841b0044766770328b858",
+        "model_preserved": true,
+        "depths_bound": true
+      }
+    },
+    {
+      "family": "cascade",
+      "modules": 4,
+      "n": 96,
+      "ii": 12,
+      "blocks": [
+        4,
+        12,
+        24,
+        48
+      ],
+      "mode": "sized",
+      "bits": 6080,
+      "cycles": 12765,
+      "verdict": "PASS",
+      "edits": 4,
+      "proof": {
+        "verification": {
+          "valid": true,
+          "claim": "completion of the bound finite SPSC access model",
+          "model_sha256": "4a35337e0ded352c317666c9022890a1e53f8fa9364b272a6c6edf41984bff89",
+          "events": 2572,
+          "peak_occ": {
+            "a0": 1,
+            "a1": 1,
+            "a2": 1,
+            "a3": 1,
+            "b0": 4,
+            "b1": 12,
+            "b2": 24,
+            "b3": 48,
+            "m0": 1,
+            "m1": 1,
+            "m2": 1,
+            "m3": 1,
+            "p0": 64,
+            "p1": 2,
+            "p2": 4,
+            "p3": 8,
+            "p4": 1
+          },
+          "final_occ": {
+            "a0": 0,
+            "a1": 0,
+            "a2": 0,
+            "a3": 0,
+            "b0": 0,
+            "b1": 0,
+            "b2": 0,
+            "b3": 0,
+            "m0": 0,
+            "m1": 0,
+            "m2": 0,
+            "m3": 0,
+            "p0": 0,
+            "p1": 0,
+            "p2": 0,
+            "p3": 0,
+            "p4": 0
+          },
+          "rtl_refinement_verified": false
+        },
+        "sha256": "483e13061ab4c4be79d8ff1a1cb701c6ba78db2d9f8d5ad766f90a2427608df9",
+        "model_preserved": true,
+        "depths_bound": true
+      }
+    },
+    {
+      "family": "cascade",
+      "modules": 4,
+      "n": 96,
+      "ii": 12,
+      "blocks": [
+        4,
+        12,
+        24,
+        48
+      ],
+      "mode": "uniform",
+      "bits": 52224,
+      "cycles": 12776,
+      "verdict": "PASS",
+      "edits": 4,
+      "proof": {
+        "verification": {
+          "valid": true,
+          "claim": "completion of the bound finite SPSC access model",
+          "model_sha256": "4a35337e0ded352c317666c9022890a1e53f8fa9364b272a6c6edf41984bff89",
+          "events": 2572,
+          "peak_occ": {
+            "a0": 1,
+            "a1": 1,
+            "a2": 1,
+            "a3": 1,
+            "b0": 4,
+            "b1": 12,
+            "b2": 24,
+            "b3": 48,
+            "m0": 1,
+            "m1": 1,
+            "m2": 1,
+            "m3": 1,
+            "p0": 64,
+            "p1": 2,
+            "p2": 4,
+            "p3": 8,
+            "p4": 1
+          },
+          "final_occ": {
+            "a0": 0,
+            "a1": 0,
+            "a2": 0,
+            "a3": 0,
+            "b0": 0,
+            "b1": 0,
+            "b2": 0,
+            "b3": 0,
+            "m0": 0,
+            "m1": 0,
+            "m2": 0,
+            "m3": 0,
+            "p0": 0,
+            "p1": 0,
+            "p2": 0,
+            "p3": 0,
+            "p4": 0
+          },
+          "rtl_refinement_verified": false
+        },
+        "sha256": "406cf8ff5017a3d9020dfb992317ff3f964ab3d63ff5d1841b34bffb47f40af4",
+        "model_preserved": true,
+        "depths_bound": true
+      }
+    }
+  ],
+  "fair_fifoadvisor": [
+    {
+      "case": "cascade_k4_n64",
+      "method": "StreamGuard",
+      "bits": 6528,
+      "cycles": 8934,
+      "verdict": "PASS"
+    },
+    {
+      "case": "cascade_k4_n64",
+      "method": "random7",
+      "bits": 12800,
+      "cycles": 8934,
+      "verdict": "PASS"
+    },
+    {
+      "case": "cascade_k4_n64",
+      "method": "heuristic",
+      "bits": 8000,
+      "cycles": 8934,
+      "verdict": "PASS"
+    },
+    {
+      "case": "cascade_k4_n64",
+      "method": "sa",
+      "bits": 12992,
+      "cycles": 8935,
+      "verdict": "PASS"
+    },
+    {
+      "case": "bank_k4_n64",
+      "method": "StreamGuard",
+      "bits": 11904,
+      "cycles": 7443,
+      "verdict": "PASS"
+    },
+    {
+      "case": "bank_k4_n64",
+      "method": "random7",
+      "bits": 14272,
+      "cycles": 7442,
+      "verdict": "PASS"
+    },
+    {
+      "case": "bank_k4_n64",
+      "method": "heuristic",
+      "bits": 11904,
+      "cycles": 7442,
+      "verdict": "PASS"
+    },
+    {
+      "case": "bank_k4_n64",
+      "method": "sa",
+      "bits": 18112,
+      "cycles": 7442,
+      "verdict": "PASS"
+    }
+  ],
+  "raw_results": {
+    "hls_work/date2027/weakness_closure/fair_fa/bank_k4_n64/baseline/result.json": "1c6f13fa8eb4148dfed0b73f4aec10619ba0ceacb6e01c5cf4dbe13cab1fba98",
+    "hls_work/date2027/weakness_closure/fair_fa/bank_k4_n64/heuristic_v8/result.json": "8098966e6ffe6e2167f7605038dcd45405d9b52da07b6fb3e717083c566a2ed4",
+    "hls_work/date2027/weakness_closure/fair_fa/bank_k4_n64/random7_v8/result.json": "d1402fb8c0b25a3c38bec144b777c81817078e2de7c194cd2b12696603d729c6",
+    "hls_work/date2027/weakness_closure/fair_fa/bank_k4_n64/sa_v8/result.json": "feee06b20933135295de2001ac1b0255c25442ceae205dab51acc29ca1101356",
+    "hls_work/date2027/weakness_closure/fair_fa/cascade_k4_n64/baseline/result.json": "a1309e13d91265b151ad450561303287c147548e4c114021fe2becfc0d675703",
+    "hls_work/date2027/weakness_closure/fair_fa/cascade_k4_n64/heuristic_v8/result.json": "28a82b6a0aeb5dcc4844e5086cdde10346acd72c177a200e05eb952fd78dd322",
+    "hls_work/date2027/weakness_closure/fair_fa/cascade_k4_n64/random7_v8/result.json": "d657b610930a329f7d738d76f5d2044de6c51c41f33b863f51caddcc1aac522a",
+    "hls_work/date2027/weakness_closure/fair_fa/cascade_k4_n64/sa_v8/result.json": "7aaf0d3c2d394c4e85fb5b5b90be40868ed8ff5061c8b72d7fdc136392597d0d",
+    "hls_work/date2027/weakness_closure/faults/bank_k2_n64/b0/result.json": "5677d781141fb3df036d01b849d9af49457cf1dcfd591cf269d50103688c071f",
+    "hls_work/date2027/weakness_closure/faults/bank_k4_n64/b0/result.json": "d7f644b85cbf5a39db4cdf00d888ebd6d28ab2bea7860a819e9d6ae68d4931f4",
+    "hls_work/date2027/weakness_closure/faults/bank_k4_n64/b1/result.json": "50d4c4788e307f2956a9884df8d0965fea661af04f86e5e29cec883ecec2f0c6",
+    "hls_work/date2027/weakness_closure/faults/bank_k4_n64/b3/result.json": "d207d9d3f308107a441e9bd1cda0725f4af8ab88bb3ffac06777e03d4654c0a4",
+    "hls_work/date2027/weakness_closure/faults/bank_k8_n64/b0/result.json": "c6510a1fad5264be9b6cd988359c7e4c062a11485542772f6ee84ee9f0be28a8",
+    "hls_work/date2027/weakness_closure/faults/bank_k8_n64/b1/result.json": "9816bce55120f2cef468b68701f9bf1c2d714c56e768b8bb2ac810906bc737c1",
+    "hls_work/date2027/weakness_closure/faults/bank_k8_n64/b2/result.json": "f4c96896fde3ecc2b03702d9bb9d1bb33db25774a79f41687b9a659804085a20",
+    "hls_work/date2027/weakness_closure/faults/bank_k8_n64/b3/result.json": "485e67ebfcbe3b478fdf18adde3293aaec347c37a019e51edf0a5076d4231390",
+    "hls_work/date2027/weakness_closure/faults/bank_k8_n64/b5/result.json": "190544346b545d10374fd338489fcb30ccd440b9c9c439bcde5289415989a460",
+    "hls_work/date2027/weakness_closure/faults/bank_k8_n64/b6/result.json": "b5eb9922ee6daba75d660d4f916a75109db09da66f81bc4992b5cb6cfb315f43",
+    "hls_work/date2027/weakness_closure/faults/bank_k8_n64/b7/result.json": "d0ac995ab145740c448d0d34c3e15cf3785484eca3960518c6a6e708b20a7f34",
+    "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b0/result.json": "eb2192818eb351a44905779827ec9be380cfdcdcfac23992df69b8deeb2764fa",
+    "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b1/result.json": "7ce91176cb9560fe6cfff21ea976baf59bd79f90a9e0d84ef840976f112479eb",
+    "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b10/result.json": "9a617d3a0ca5e1b520194fe3ee97c239b94aebd64800c72e7f5908410d9c293e",
+    "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b11/result.json": "f6610e50bf9d50be97031650b9ea2382b038bc7af404a5e91a4f4fbac00abb77",
+    "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b12/result.json": "7a7e4edf01c91c15f4180f419a580926860af117f239f71703284a7e80362313",
+    "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b13/result.json": "39873e43f47e5a9b197bde0021ec9314b2edafd1d1874d7283fa995a57e42240",
+    "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b14/result.json": "693fb9d0467c4865c40f1a2c4494d6b0550fa4746e1b18e8d08fcdcb260b8751",
+    "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b15/result.json": "3f2e7bf96b29b5375de16b882d432bfc004740dda2b4737e6624a606daa48c53",
+    "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b2/result.json": "75df71c153895727239125ecbf02ed4c33661b5de81f53e367e9d717cff02ef7",
+    "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b3/result.json": "69f997bbd9ee0e80b241b365371ac632798bf3b88c909186e246e38d9e609b70",
+    "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b4/result.json": "87d032c23da44b96531c5d8851c10a4a8061f5fe74c50da47178335e840cc474",
+    "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b5/result.json": "7c94a50fa3f9da4e705835e5445ee55cdc87231ce28cc9659a4ee4857ff1f427",
+    "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b6/result.json": "29cf3c5dfa1bd84e9ce4f35f5e572042901c522fc84cba418af8495b740473da",
+    "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b7/result.json": "758e8de94036c62ffcf6c4eabdd814ba393d145b0383fc76e190b0ca74b34255",
+    "hls_work/date2027/weakness_closure/faults/cascade_k16_n64/b9/result.json": "e6d92afe1510fb7693aaee7654eab060e264aea0eb8cea67bb1ed3e0bee32168",
+    "hls_work/date2027/weakness_closure/faults/cascade_k2_n64/b0/result.json": "959b2e6f19331d500f8b257880548e4f5119858d012112d008a2970f8e9d3309",
+    "hls_work/date2027/weakness_closure/faults/cascade_k4_n64/b0/result.json": "160eb9c71956390127c5193dc9af5ce46a417544c7f84e7e9ad791ac4d3ae1f2",
+    "hls_work/date2027/weakness_closure/faults/cascade_k4_n64/b1/result.json": "1f8894f2d5d2a60c5af0ba8d879c46f8dc2c9a3f66dea0e74d3f7776f1a75372",
+    "hls_work/date2027/weakness_closure/faults/cascade_k4_n64/b3/result.json": "27a0cb421a08e0dd7a2f189f82e5cab54d178044d515e3ac12764a4aee4ffbf7",
+    "hls_work/date2027/weakness_closure/faults/cascade_k8_n64/b0/result.json": "ecc25c3a5b174fe4b42e169fe83b97b9cb19fff5ae32feb0b8a3786906e623b0",
+    "hls_work/date2027/weakness_closure/faults/cascade_k8_n64/b1/result.json": "572341be24e07756e80913a862678ec497cedf10775ab0060957e97a6f835f02",
+    "hls_work/date2027/weakness_closure/faults/cascade_k8_n64/b2/result.json": "959c9997d1183c95664e031d23cfaeb2d763eb3bad19696b7d896688a6983672",
+    "hls_work/date2027/weakness_closure/faults/cascade_k8_n64/b3/result.json": "2f94c7cdf1c186e06f23082584f4964833ec8cb0ea382953ab8b25e48b438f1c",
+    "hls_work/date2027/weakness_closure/faults/cascade_k8_n64/b5/result.json": "0f8dc2f9262b2699c6f0d2196c331fea53590a2bf3edc8169a21da8f2911c79c",
+    "hls_work/date2027/weakness_closure/faults/cascade_k8_n64/b6/result.json": "5f0d5265094958cfa99726e265fa7d9a2bbef4b2163914461e2161f07241b761",
+    "hls_work/date2027/weakness_closure/faults/cascade_k8_n64/b7/result.json": "8ed27a1b94699d60c47b31fcf93b415c23f19000f76c3f997d0bfbbb58864395",
+    "hls_work/date2027/weakness_closure/feedback/n2_d1/result.json": "693e3754eb1f2c846c64ec7116abd566b23abe60ebff6068b8d6107ce8552429",
+    "hls_work/date2027/weakness_closure/feedback/n2_d2/result.json": "73e44eaba7d5dc224ca16c5ce088a1f632c75a1171b0888fee774193325916a7",
+    "hls_work/date2027/weakness_closure/feedback/n4_d3/result.json": "92969d77bcee94b7ad3a8c078ca4aa84c026b24bbda075b93b2a190fa817f08d",
+    "hls_work/date2027/weakness_closure/feedback/n4_d4/result.json": "119db13d02a9d1db12f9efd43b5b1b65faa9990ce4bcaf306d69a87354777a36",
+    "hls_work/date2027/weakness_closure/feedback/n8_d7/result.json": "07339a2a8f11758ba5ae53f5cc61b2d51ca77265832a671d6a04cd79979f683d",
+    "hls_work/date2027/weakness_closure/feedback/n8_d8/result.json": "cd33074be06004ea297a500eab2dd6122582dc95aec1bc6c7237d89de7948afc",
+    "hls_work/date2027/weakness_closure/floor/layernorm_n128_ii1/f3/result.json": "dea97e3598ae7fe3b44c70e82aaed16c7b239bae226f33b14221e8efc7a1824a",
+    "hls_work/date2027/weakness_closure/floor/layernorm_n128_ii1/f4/result.json": "a5cd8a7956a7c9cea0c5ca9114204ef7c1d2ba5fa47b3cbd984580a7f17a5c74",
+    "hls_work/date2027/weakness_closure/floor/layernorm_n128_ii16/f1/result.json": "e66e0c860cdbda016759bbe317c17ac3bf7a432c711662e7e05734aaa140f7f9",
+    "hls_work/date2027/weakness_closure/floor/layernorm_n128_ii16/f3/result.json": "8c3d4e8308bfab5ffa847ea7354f5654ba67c997caf51a143e1cb9ddbd3c0639",
+    "hls_work/date2027/weakness_closure/floor/layernorm_n128_ii16/f4/result.json": "eb96ba32a247b4c44475852701c70944c522429e52f7a0f42861733e8ceee0d5",
+    "hls_work/date2027/weakness_closure/floor/softmax_n128_ii1/f3/result.json": "b263d7b20bd98ac55de869fba4af140f8a9cc4f215e48beb53a1bc7a23ed0a4b",
+    "hls_work/date2027/weakness_closure/floor/softmax_n128_ii1/f4/result.json": "e01f5056e57b85b3154a2c2635f2e9b031b0ac343e73107644437728b3b98404",
+    "hls_work/date2027/weakness_closure/floor/softmax_n128_ii16/f1/result.json": "fbdd20da74457785808142da5a98d5620b2a0f911ad81a997c05677054ddd399",
+    "hls_work/date2027/weakness_closure/floor/softmax_n128_ii16/f3/result.json": "8c84f74df0466b98f4ea7cf358e76adf1ee868e3ce4cebfb81bce1a2e1487ba9",
+    "hls_work/date2027/weakness_closure/floor/softmax_n128_ii16/f4/result.json": "4e3724fac0f83e1191e8326a78943dbcf02c8c31c3f5d95aa7a6828ec7f7b3db",
+    "hls_work/date2027/weakness_closure/heldout/bank_k4_n128_ii8/sized/result.json": "b713b7a71c85b2ce70dff2c5030d039b9596a34f267c5b63d035c91af6a26606",
+    "hls_work/date2027/weakness_closure/heldout/bank_k4_n128_ii8/uniform/result.json": "c7d2e9f7fdc9542d9576fed9cbff96adae94e3f5a4487b77a4e6582b431c5fb7",
+    "hls_work/date2027/weakness_closure/heldout/bank_k4_n256_ii16/sized/result.json": "18df8f5d508647204f608bac36b78a64bd5044cecd37e814982df2b3990b15d1",
+    "hls_work/date2027/weakness_closure/heldout/bank_k4_n256_ii16/uniform/result.json": "5cc03b4db2f53d33c511b896af69656dab3697070a34034d1e7b7ddaafb9b0a0",
+    "hls_work/date2027/weakness_closure/heldout/bank_k4_n96_ii12/sized/result.json": "195f3d1fbc62b39f192f686fc6397bbc3c9ba161e53aefe176ec364348033b76",
+    "hls_work/date2027/weakness_closure/heldout/bank_k4_n96_ii12/uniform/result.json": "807054d48d251683c7774b96e14bc9fb61ba61a161a00fd98eecf7554c8d83e1",
+    "hls_work/date2027/weakness_closure/heldout/cascade_k4_n128_ii8/sized/result.json": "8130e00a8ef32c6767ca18178b506e4e4c4ee76fd1e707ad756a9fb3af770d5d",
+    "hls_work/date2027/weakness_closure/heldout/cascade_k4_n128_ii8/uniform/result.json": "f0de7355ce984151b83ef9b13a105c657220c118c3ded0df37a40574ca9b2ee7",
+    "hls_work/date2027/weakness_closure/heldout/cascade_k4_n256_ii16/sized/result.json": "1617770697a729c324c51b42e16eaa262433672d0fbe4ba16178d6559cb7bee4",
+    "hls_work/date2027/weakness_closure/heldout/cascade_k4_n256_ii16/uniform/result.json": "8fe44a1567923e3c343be31cd717a891ff38c359aa37bf9a7c99117094af2e3e",
+    "hls_work/date2027/weakness_closure/heldout/cascade_k4_n96_ii12/sized/result.json": "ac1783e82843fc1c10fc42c40d637dc41892609c83eed2122a465865cb2fa794",
+    "hls_work/date2027/weakness_closure/heldout/cascade_k4_n96_ii12/uniform/result.json": "4910460f45da325821437297b64aa5247710ba8ee20dc883a1da00d91adff170"
+  },
+  "scripts_sha256": {
+    "collect.py": "55585b0625741be274c07195ebedce99d8eb214103bc18aa9cc285fec3f25d52",
+    "paper_audit.py": "609b5741d7db9be441c90d115dc74820006aed032ed81c043ed8b42624bcae56",
+    "fair_search.py": "cd19be2a9d11ac38b5586c8c91bd63e4e49a6f73bd3f76b915fce29be3f7db45",
+    "run.py": "ad903f2bf9c9eaf032689456b03d6f78ac780e1f9b8ebcf08837af1110b8c1fc"
+  }
+}

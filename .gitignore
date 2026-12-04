@@ -45,6 +45,39 @@ Thumbs.db
 hls_work/
 results/
 *.json.out
+*.tar.gz
+
+# Local-only backups, archives, and internal review/drafting notes
+artifact/
+rebuttal/
+paper/date2027/direct_style/
+paper/date2027/language_edit/
+paper/date2027/revision_closeout/
+paper/date2027/submitted_snapshot/
+paper/date2027/weakness_closure/before/
+paper/date2027/weakness_closure/*.png
+paper/date2027/weakness_closure/paper_audit.py
+paper/date2027/weakness_closure/PAPER_AUDIT.json
+paper/date2027/weakness_closure/ISSUE_MAP.md
+paper/date2027/weakness_closure/RESULTS.md
+paper/date2027/weakness_closure/tests.log
+paper/date2027/REVISION_NOTES.md
+paper/date2027/README.md
+paper/date2027/EXPERIMENT_PROTOCOL.md
+paper/date2027/EXPERIMENT_RESULTS.md
+paper/date2027/figure-brief.md
+paper/date2027/method_v2/CONTRIBUTIONS.md
+paper/date2027/audit_evidence.py
+paper/date2027/evidence_audit.json
+paper/date2027/run_static_sweep.py
+paper/date2027/static_sweep.json
+paper/date2027/FINAL_CHECKS.json
+paper/date2027/final_checks.py
+paper/date2027/*_results.txt
+paper/date2027/optional_test_results.json
+paper/date2027/*.tex
+paper/date2027/*.bib
+paper/date2027/abstract.txt
 
 # Generated experiment JSON files. Keep paper/results.json as checked-in provenance.
 paper/results_*.json

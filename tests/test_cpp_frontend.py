@@ -102,3 +102,34 @@ def test_program_order_preserved_in_softmax():
     p = cpp("softmax")
     body = p.actors["expnorm"].body
     assert isinstance(body[0], Read) and body[0].channel == "m"
+
+
+def test_array_and_scalar_arguments_do_not_shift_stream_binding(tmp_path):
+    source = tmp_path / "mixed.cpp"
+    source.write_text('''#include "hls_stream.h"
+void producer(const float input[8], int bias, hls::stream<float> &s) {
+  for (int i = 0; i < 8; ++i) s.write(input[i] + bias);
+}
+void consumer(hls::stream<float> &s, float output[8]) {
+  for (int i = 0; i < 8; ++i) output[i] = s.read();
+}
+void top(const float input[8], float output[8]) {
+#pragma HLS dataflow
+  hls::stream<float> data;
+  producer(input, 3, data);
+  consumer(data, output);
+}
+''')
+    program = load_cpp(str(source), top="top")
+    assert set(program.channels) == {"data"}
+    assert program.channels["data"].src == "producer"
+    assert program.channels["data"].dst == "consumer"
+    assert eager_check(program, {"data": 1}).is_safe
+
+
+def test_missing_header_fails_closed(tmp_path):
+    from streamguard.frontend.cpp_frontend import CppFrontendError
+    source = tmp_path / "bad.cpp"
+    source.write_text('#include "missing_streamguard_test_header.h"\nvoid top() {}\n')
+    with pytest.raises(CppFrontendError, match="parsing failed"):
+        load_cpp(str(source), top="top")

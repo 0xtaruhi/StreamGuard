@@ -5,12 +5,13 @@ checked, so the result is reproducible and auditable rather than a bare verdict.
 
 Certificate ``kind`` s:
 
-* ``simulation-fixpoint`` — an eager (greedy) execution reached either an all-done
-  state (finite actors) or revisited a global state (a live periodic steady-state
-  cycle), with no stuck state on the way.  Sound for the modeled class because
-  capacity-induced deadlock in a bounded KPN is schedule-independent.
+* ``simulation-fixpoint`` — an eager execution completed or reached a periodic
+  lasso. Finite completion can carry an independently replayable ``proof``.
+  Its schedule-independent conclusion relies on finite fixed-access SPSC
+  confluence. A periodic lasso records global activity, not per-actor liveness.
 * ``bounded-state`` — an exhaustive breadth-first search enumerated every
-  reachable global state and found no stuck (deadlocked) state.
+  reachable global state and found no stuck state. Its current record is
+  metadata, not an independently checked reachability proof.
 """
 
 from __future__ import annotations
@@ -31,10 +32,15 @@ class Certificate:
     steady_state_period: Optional[int] = None
     parametric: bool = False
     notes: List[str] = field(default_factory=list)
+    # Present only for independently replayable finite completion evidence.
+    # Legacy periodic/BFS records remain metadata, not verified proof payloads.
+    proof: Optional[dict] = None
 
     def to_dict(self) -> dict:
         d = asdict(self)
         # Drop None for compactness.
         if d.get("steady_state_period") is None:
             d.pop("steady_state_period")
+        if d.get("proof") is None:
+            d.pop("proof")
         return d

@@ -16,6 +16,7 @@ from .synth import (
     STATUS_SAFE,
     STATUS_UNBOUNDED,
     STATUS_UNFIXABLE,
+    STATUS_INCONCLUSIVE,
     SynthResult,
 )
 from .waitfor import DeadlockCycle
@@ -34,6 +35,9 @@ def advise(program: Program, synth: SynthResult) -> List[Suggestion]:
         return _advise_safe(program, synth)
     if synth.status == STATUS_UNBOUNDED:
         return _advise_unbounded(program, synth)
+    if synth.status == STATUS_INCONCLUSIVE:
+        return [Suggestion("increase-search-budget", "Periodic sizing exhausted its search "
+                           "ceiling. This is not a proof that no finite capacity works.", [])]
     return _advise_unfixable(program, synth)
 
 
@@ -49,8 +53,8 @@ def _advise_safe(program: Program, synth: SynthResult) -> List[Suggestion]:
         out.append(
             Suggestion(
                 "set-depth",
-                f"Set FIFO depths: {pretty}. These are the minimal depths that "
-                f"avoid capacity-induced deadlock.",
+                f"Candidate FIFO depths: {pretty}. These pass the access-model check; "
+                f"scheduled RTL requires separate validation.",
                 sorted(nontrivial),
             )
         )

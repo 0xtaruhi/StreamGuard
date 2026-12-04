@@ -3,6 +3,8 @@
 from conftest import load_bench
 
 from streamguard.sdf import analyze_sdf
+from streamguard.sdf import _repetition_vector
+import sympy as sp
 
 
 def test_linear_pipeline_consistent_unit_repetition():
@@ -28,3 +30,21 @@ def test_finite_design_not_applicable():
     r = analyze_sdf(load_bench("burst_feedback"))
     assert r.applicable is False
     assert r.consistent is None
+
+
+def test_disconnected_components_and_isolated_actor():
+    matrix = sp.Matrix([[2, -3, 0, 0, 0], [0, 0, 5, -2, 0]])
+    vector, valid = _repetition_vector(matrix, 5)
+    assert valid and vector == [3, 2, 2, 5, 1]
+    assert matrix * sp.Matrix(vector) == sp.zeros(2, 1)
+
+
+def test_disconnected_inconsistent_component_is_not_hidden():
+    matrix = sp.Matrix([[1, -1, 0], [2, -1, 0]])
+    assert _repetition_vector(matrix, 3) == ([], False)
+
+
+def test_zero_rate_edges_and_single_actor():
+    assert _repetition_vector(sp.zeros(2, 3), 3) == ([1, 1, 1], True)
+    assert _repetition_vector(sp.zeros(1, 1), 1) == ([1], True)
+    assert _repetition_vector(sp.Matrix([[1]]), 1) == ([], False)

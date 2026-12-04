@@ -127,7 +127,7 @@ class ImplResult:
 
     lut: int = 0
     ff: int = 0
-    bram: int = 0  # BRAM tiles (RAMB36-equivalent, as Vivado reports)
+    bram: int = 0  # raw vendor BRAM count; check report units (2025.2 uses BRAM18)
     uram: int = 0
     dsp: int = 0
     srl: int = 0

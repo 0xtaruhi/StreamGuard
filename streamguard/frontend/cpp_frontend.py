@@ -121,6 +121,9 @@ def load_program(
         args=args,
         options=cindex.TranslationUnit.PARSE_DETAILED_PROCESSING_RECORD,
     )
+    errors = [str(d) for d in tu.diagnostics if d.severity >= cindex.Diagnostic.Error]
+    if errors:
+        raise CppFrontendError("C++ parsing failed; no analysis result is valid:\n" + "\n".join(errors))
     ext = _Extractor(cindex, tu, path, kind=kind, witness=witness)
     return ext.build(top)
 
@@ -166,10 +169,12 @@ class _Extractor:
         for c in self.tu.cursor.walk_preorder():
             if c.kind == CK.FUNCTION_DECL and c.is_definition() and self._in_main_file(c):
                 fd = _FuncDef(name=c.spelling, cursor=c)
-                for p in c.get_arguments():
+                for position, p in enumerate(c.get_arguments()):
                     w = _stream_param_width(self.cx, p)
                     if w is not None:
-                        fd.param_index[p.spelling] = len(fd.params)
+                        # Actual call arguments include scalar/array parameters,
+                        # not just streams. Keep their original positions.
+                        fd.param_index[p.spelling] = position
                         fd.params.append(_StreamParam(p.spelling, w))
                 # last definition wins (handles redecl)
                 self.funcs[c.spelling] = fd

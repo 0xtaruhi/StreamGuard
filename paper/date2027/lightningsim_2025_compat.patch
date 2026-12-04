@@ -1,0 +1,17 @@
+--- a/lightningsim/trace_file.py
++++ b/lightningsim/trace_file.py
+@@ -414,7 +414,13 @@
+                     elif entry.type == "fifo_write":
+                         assert isinstance(entry.metadata, FIFOIOMetadata)
+                         if entry.metadata.fifo.id not in fifo_widths:
+-                            payload = event_instruction.operands[-1]
++                            # Vitis 2025.2 may append control edges (type 4)
++                            # after the FIFO data operands. Only INPUT edges
++                            # participate in the port/payload argument list.
++                            data_operands = [edge for edge in event_instruction.operands
++                                             if edge is not None and edge.type == 1]
++                            assert len(data_operands) == 2, data_operands
++                            payload = data_operands[-1]
+                             assert payload is not None
+                             source_instruction = payload.source
+                             assert isinstance(source_instruction, Instruction)
